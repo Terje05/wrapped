@@ -1,8 +1,8 @@
 import { db } from './db.js';
-import { periodRange, toLocal, dayStart, DAY } from './time.js';
+import { periodRange, toLocal, dayStart, localDay, weekday, isoWeek, DAY } from './time.js';
 import { summarize, change, topArtists, topSongs, msPerDay, msPerHour } from './stats.js';
 import { fmtNum, fmtDuration, itemHtml } from './format.js';
-import { library, badges, songHref, artistHref, awardSummary, eventItems } from './library.js';
+import { library, badges, songHref, artistHref, awardSummary, eventItems, between } from './library.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -20,6 +20,13 @@ export async function fillYears() {
   for (let y = current - 1; y >= firstYear; y--) html += `<option value="${y}">${y}</option>`;
   $('period-years').innerHTML = html;
   let links = '';
+  // Review of the last finished month, e.g. "Rückblick November"
+  const last = new Date(toLocal(Date.now()));
+  last.setUTCDate(0);
+  const month = last.toISOString().slice(0, 7);
+  if (first && month >= new Date(toLocal(first.played_at)).toISOString().slice(0, 7)) {
+    links += `<a class="button small" href="#wrapped/${month}">Rückblick ${last.toLocaleDateString('de-DE', { month: 'long', timeZone: 'UTC' })}</a>`;
+  }
   for (let y = current; y >= firstYear; y--) links += `<a class="button small secondary" href="#wrapped/${y}">${y}</a>`;
   $('wrapped-links').innerHTML = links;
   $('period-years').hidden = !html;
@@ -38,19 +45,20 @@ export async function renderDashboard() {
   ]);
   if (token !== renderToken) return; // a newer selection is already being rendered
 
-  const s = summarize(plays);
-  const p = prev && summarize(prev);
+  const s = summarize(plays, lib.creditsOf);
+  const p = prev && summarize(prev, lib.creditsOf);
   tile('ms', fmtDuration(s.ms), s.ms, p?.ms);
   tile('plays', fmtNum(s.plays), s.plays, p?.plays);
   tile('artists', fmtNum(s.artists), s.artists, p?.artists);
   tile('songs', fmtNum(s.songs), s.songs, p?.songs);
 
-  $('top-artists').innerHTML = list(topArtists(plays).map((a) => ({ title: a.artist, href: artistHref(a.key), side: fmtNum(a.plays) })));
+  $('top-artists').innerHTML = list(topArtists(plays, 10, lib.creditsOf).map((a) => ({ title: a.artist, href: artistHref(a.key), side: fmtNum(a.plays) })));
   $('top-songs').innerHTML = list(
     topSongs(plays).map((t) => ({ title: t.track, sub: t.artist, href: songHref(t.key), badges: badges(lib, t.key), side: fmtNum(t.plays) }))
   );
 
   renderHallCard(lib);
+  renderYearAgo(lib);
   renderDays(plays, plays.length ? Math.max(r.from, plays[0].played_at) : r.from, r.to - 1);
   bar('chart-hours', [...Array(24).keys()].map((h) => `${h}`), msPerHour(plays).map((ms) => ms / 60e3), 'Min.');
 }
@@ -126,4 +134,24 @@ function renderHallCard(lib) {
     ? 'Diese Woche neu ausgezeichnet:'
     : last ? 'Diese Woche noch keine neue Auszeichnung. Zuletzt:' : 'Noch kein Song ausgezeichnet.';
   $('hall-new').innerHTML = eventItems(fresh.length ? fresh : last ? [last] : []);
+}
+
+// "Heute vor einem Jahr": what was number 1 that week, and what you listened to that day.
+function renderYearAgo(lib) {
+  const now = new Date(localDay(Date.now()) * DAY);
+  const y = now.getUTCFullYear() - 1, m = now.getUTCMonth();
+  const day = Date.UTC(y, m, Math.min(now.getUTCDate(), new Date(Date.UTC(y, m + 1, 0)).getUTCDate())) / DAY; // 29 Feb -> 28 Feb
+  const plays = between(lib.plays, dayStart(day), dayStart(day + 1));
+  const top = topSongs(plays, 3);
+  const week = lib.finished.find((w) => w.start === day - weekday(day));
+  const one = week?.entries[0];
+  $('year-ago-card').hidden = !top.length && !one;
+  if ($('year-ago-card').hidden) return;
+  const w = isoWeek(day - weekday(day));
+  $('year-ago-text').textContent = `${new Date(day * DAY).toLocaleDateString('de-DE', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}: ${
+    top.length ? `${fmtNum(Math.round(plays.reduce((ms, p) => ms + p.ms_played, 0) / 60e3))} Minuten Musik.` : 'Da hast du nichts gehört.'}`;
+  const item = (s, meta, side) => itemHtml({ title: s.track, sub: s.artist, meta, href: songHref(s.key), badges: badges(lib, s.key), side, cover: false });
+  $('year-ago').innerHTML =
+    (one ? item(one, `Platz 1 der Wochencharts · KW ${w.week}`, '') : '') +
+    top.map((s, i) => item(s, i === 0 ? 'Dein meistgehörter Song an dem Tag' : '', `${fmtNum(s.plays)}×`)).join('');
 }

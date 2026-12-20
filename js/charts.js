@@ -3,7 +3,7 @@
 // #charts/monat[/2026-11]              top 100 of a month
 // #charts/jahr[/2026]                  top 100 of a year
 // #charts/rekorde                      chart records
-import { library, badges, songHref, eventItems } from './library.js';
+import { library, badges, songHref, eventItems, between } from './library.js';
 import { topSongs, chartRecords } from './stats.js';
 import { DAY, dayStart, fromLocal, weekMonth, weekYear } from './time.js';
 import { fmtNum, itemHtml, weekText } from './format.js';
@@ -110,19 +110,6 @@ function period(lib, kind, value) {
       .join('')}</ol>`;
 }
 
-// Plays (sorted by time) in [from, to), found by binary search.
-function between(plays, from, to) {
-  const index = (t) => {
-    let lo = 0, hi = plays.length;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (plays[mid].played_at < t) lo = mid + 1;
-      else hi = mid;
-    }
-    return lo;
-  };
-  return plays.slice(index(from), index(to));
-}
 
 function records(lib) {
   const r = chartRecords(lib.finished);

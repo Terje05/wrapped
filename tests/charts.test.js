@@ -103,3 +103,26 @@ test('award events: when a song reached gold, platinum, 2× platinum', async () 
     ['X', 'platinum', 2, '2026-01-05T03:00:00.000Z'], // 100th
   ]);
 });
+
+test('artist credits: split only known artists, add features from the title', async () => {
+  const { artistCredits, topArtists } = await import('../js/stats.js');
+  const known = new Set(['yelawolf', 'riff raff', 'travis barker', 'cliff richard', 'cher', 'simon & garfunkel', 'lil durk']);
+  const names = (a, t) => artistCredits(a, t, known).map((c) => c.name);
+  assert.deepEqual(names('Riff Raff & Yelawolf', 'Song'), ['Riff Raff', 'Yelawolf']);
+  assert.deepEqual(names('Yelawolf, Travis Barker', 'Song'), ['Yelawolf', 'Travis Barker']);
+  assert.deepEqual(names('Simon & Garfunkel', 'The Boxer'), ['Simon & Garfunkel']);
+  assert.deepEqual(names('Cliff Richard & The Shadows', 'Song'), ['Cliff Richard & The Shadows']);
+  assert.deepEqual(names('Sonny & Cher', 'Song'), ['Sonny & Cher']);
+  assert.deepEqual(names('Tyler, The Creator', 'Song'), ['Tyler, The Creator']);
+  known.add('tyler, the creator');
+  assert.deepEqual(names('Yelawolf', 'Song (feat. Tyler, The Creator & Lil Durk)'), ['Yelawolf', 'Tyler, The Creator', 'Lil Durk']);
+  assert.deepEqual(names('Earth, Wind & Fire', 'September'), ['Earth, Wind & Fire']);
+  assert.deepEqual(names('Yelawolf', 'Best Friend (feat. Eminem)'), ['Yelawolf', 'Eminem']);
+  assert.deepEqual(names('Polo G', 'Song (with Lil Durk & Riff Raff) - Remix'), ['Polo G', 'Lil Durk', 'Riff Raff']);
+  assert.deepEqual(names('Yelawolf', 'Song (feat. Yelawolf)'), ['Yelawolf']);
+  // a song by both counts for both artists
+  const by = (artist, track) => makePlay({ played_at: Date.parse('2026-01-01T10:00:00Z'), track_name: track, artist_name: artist, ms_played: 60000, source: 'export' });
+  const plays = [by('Riff Raff & Yelawolf', 'Song'), by('Yelawolf', 'Other')];
+  const creditsOf = (p) => artistCredits(p.artist_name, p.track_name, known);
+  assert.deepEqual(topArtists(plays, 10, creditsOf).map((a) => [a.artist, a.plays]), [['Yelawolf', 2], ['Riff Raff', 1]]);
+});

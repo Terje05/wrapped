@@ -18,7 +18,7 @@ export async function renderSearch() {
   if (norm($('search-input').value) !== q) return; // typed on meanwhile
   const artists = [...lib.artists.values()].filter((a) => a.key.includes(q)).slice(0, 10);
   const songs = [...lib.songs.values()]
-    .filter((s) => norm(s.track).includes(q) || s.artist_key.includes(q))
+    .filter((s) => norm(s.track).includes(q) || s.credits.some((c) => c.key.includes(q)))
     .slice(0, 30);
   $('search-results').innerHTML =
     (artists.length
@@ -41,7 +41,7 @@ export async function renderSong(key) {
   $('detail').innerHTML = `
     <div class="card">
       <h2 class="detail-title">${e(s.track)}</h2>
-      <p><a href="${artistHref(s.artist_key)}">${e(s.artist)}</a></p>
+      <p>${s.credits.map((c) => `<a href="${artistHref(c.key)}">${e(c.name)}</a>`).join(' · ')}</p>
       <p class="detail-award">${badges(lib, key)}
         <span>${a ? `<b>${awardText(a)}</b><br>` : ''}<span class="muted">Noch ${fmtNum(next.plays - s.plays)} Streams bis ${awardText(next.award)}</span></span></p>
     </div>
@@ -90,7 +90,7 @@ export async function renderArtist(key) {
   const lib = await library();
   const a = lib.artists.get(key);
   if (!a) return notFound();
-  const songs = [...lib.songs.values()].filter((s) => s.artist_key === key); // sorted by streams
+  const songs = [...lib.songs.values()].filter((s) => s.credits.some((c) => c.key === key)); // sorted by streams, incl. features
   const charted = songs.filter((s) => lib.chart.has(s.key)).sort((x, y) => lib.chart.get(x.key).first - lib.chart.get(y.key).first);
   const ones = charted.filter((s) => lib.chart.get(s.key).ones);
   const awards = songs.map((s) => award(s.plays)).filter(Boolean);

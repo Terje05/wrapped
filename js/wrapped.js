@@ -1,8 +1,8 @@
 import { db } from './db.js';
-import { periodRange, toLocal, weekYear, DAY } from './time.js';
-import { counts, summarize, topArtists, topSongs, topAlbums, newArtists, longestStreak, msPerDay, msPerHour } from './stats.js';
+import { periodRange, toLocal, fromLocal, weekYear, weekMonth, DAY } from './time.js';
+import { counts, change, summarize, topArtists, topSongs, topAlbums, newArtists, longestStreak, msPerDay, msPerHour } from './stats.js';
 import { fmtNum, escapeHtml as e } from './format.js';
-import { library, badges, awardIcon } from './library.js';
+import { library, badges, awardIcon, awardText, between } from './library.js';
 
 const view = document.getElementById('view-wrapped');
 const min = (ms) => fmtNum(Math.round(ms / 60e3));
@@ -14,7 +14,10 @@ export async function renderWrapped(year) {
   const plays = await db.plays.where('played_at').between(r.from, r.to, true, false).toArray();
   const running = year === new Date(toLocal(Date.now())).getUTCFullYear();
   const slides = plays.some(counts) ? await buildSlides(year, r, plays, running) : [slide(year, '<p class="big-text">Für dieses Jahr gibt es noch keine Daten.</p>')];
+  present(slides);
+}
 
+function present(slides) {
   view.innerHTML = `
     <div class="progress">${slides.map(() => '<i></i>').join('')}</div>
     <a class="close" href="#dashboard" aria-label="Schließen">×</a>
@@ -23,8 +26,9 @@ export async function renderWrapped(year) {
 }
 
 async function buildSlides(year, r, plays, running) {
-  const total = summarize(plays);
-  const artists = topArtists(plays, 5);
+  const lib = await library();
+  const total = summarize(plays, lib.creditsOf);
+  const artists = topArtists(plays, 5, lib.creditsOf);
   const songs = topSongs(plays, 5);
   const album = topAlbums(plays, 1)[0];
   const days = msPerDay(plays, Math.max(r.from, plays[0].played_at), r.to - 1);
@@ -35,10 +39,12 @@ async function buildSlides(year, r, plays, running) {
 
   // New artists: only meaningful if there is data before this year.
   const known = new Set();
-  await db.plays.where('played_at').below(r.from).each((p) => counts(p) && known.add(p.artist_key));
-  const fresh = known.size ? newArtists(plays, known) : null;
+  for (const p of lib.plays) {
+    if (p.played_at >= r.from) break;
+    if (counts(p)) for (const c of lib.creditsOf(p)) known.add(c.key);
+  }
+  const fresh = known.size ? newArtists(plays, known, lib.creditsOf) : null;
 
-  const lib = await library();
   const songList = (n) =>
     `<ol class="list">${songs.slice(0, n).map((s) => `<li><b>${e(s.track)} <span class="badges">${badges(lib, s.key)}</span></b><small>${e(s.artist)}</small></li>`).join('')}</ol>`;
 
@@ -86,6 +92,43 @@ async function buildSlides(year, r, plays, running) {
      </div></section>`
   );
   return slides;
+}
+
+// Monthly review (#wrapped/2026-11): minutes, top artists, top songs, charts and awards of the month.
+export async function renderMonthReview(month) {
+  const [y, m] = month.split('-').map(Number);
+  const start = (mm) => fromLocal(Date.UTC(y, mm - 1, 1));
+  const name = (mm) => new Date(Date.UTC(y, mm - 1, 1)).toLocaleDateString('de-DE', { month: 'long', timeZone: 'UTC' });
+  const lib = await library();
+  const plays = between(lib.plays, start(m), start(m + 1));
+  if (!plays.some(counts)) return present([slide(`${name(m)} ${y}`, '<p class="big-text">Für diesen Monat gibt es noch keine Daten.</p>')]);
+
+  const total = summarize(plays, lib.creditsOf);
+  const prev = summarize(between(lib.plays, start(m - 1), start(m)), lib.creditsOf);
+  const diff = change(total.ms, prev.ms);
+  const artists = topArtists(plays, 3, lib.creditsOf);
+  const songs = topSongs(plays, 5);
+  const ones = lib.finished.filter((w) => weekMonth(w.start) === month && w.entries.length).map((w) => w.entries[0]);
+  const awards = lib.events.filter((ev) => ev.at >= start(m) && ev.at < start(m + 1));
+  const list = (items) => `<ol class="list">${items.join('')}</ol>`;
+  const li = (title, sub) => `<li><b>${title}</b><small>${sub}</small></li>`;
+
+  const slides = [
+    slide(`Dein ${name(m)} ${y}`,
+      `<p class="big">${min(total.ms)}</p><p class="big-text">Minuten Musik</p>
+       <p class="sub">${fmtNum(total.plays)} Streams · ${fmtNum(total.songs)} Songs${
+         diff === null ? '' : ` · ${fmtNum(Math.abs(Math.round(diff)))} % ${diff >= 0 ? 'mehr' : 'weniger'} als im ${name(m - 1)}`}</p>`),
+    slide('Deine Top-Künstler', list(artists.map((a) => li(e(a.artist), `${fmtNum(a.plays)} Streams`)))),
+    slide('Deine Top 5 Songs', list(songs.map((s) => li(`${e(s.track)} <span class="badges">${badges(lib, s.key)}</span>`, e(s.artist))))),
+  ];
+  if (ones.length || awards.length) {
+    const unique = [...new Map(ones.map((o) => [o.key, { ...o, weeks: ones.filter((x) => x.key === o.key).length }])).values()];
+    slides.push(slide(`Charts im ${name(m)}`,
+      (unique.length ? `<p class="big-text">Platz 1 deiner Wochencharts</p>${list(unique.map((o) => li(e(o.track), `${e(o.artist)} · ${fmtNum(o.weeks)} ${o.weeks === 1 ? 'Woche' : 'Wochen'}`)))}` : '') +
+      (awards.length ? `<p class="big-text">Neu ausgezeichnet</p>${list(awards.slice(-5).reverse().map((ev) => li(`${e(ev.track)} <span class="badges">${awardIcon(ev.award.kind)}</span>`, `${e(ev.artist)} · ${awardText(ev.award)}`)))}${
+        awards.length > 5 ? `<p class="sub">und ${fmtNum(awards.length - 5)} weitere</p>` : ''}` : '')));
+  }
+  present(slides);
 }
 
 // Songs at number 1 of finished weeks of the year (week of its Thursday), most weeks at 1 first.

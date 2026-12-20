@@ -7,7 +7,7 @@ import { renderCharts } from './charts.js';
 import { renderHall } from './hall.js';
 import { renderSearch, renderSong, renderArtist } from './search.js';
 import { saveBackup, loadBackup, deleteAll } from './settings.js';
-import { renderWrapped } from './wrapped.js';
+import { renderWrapped, renderMonthReview } from './wrapped.js';
 import { fmtNum, fmtDate, fmtDay } from './format.js';
 
 const $ = (id) => document.getElementById(id);
@@ -16,7 +16,7 @@ const VIEWS = ['setup', 'dashboard', 'charts', 'hall', 'search', 'detail', 'sett
 
 const isConfigured = async () => !!(await getMeta('lb_user'));
 
-// Views: #dashboard (default), #charts[/…] (see charts.js), #ruhmeshalle, #search, #song/<key>, #artist/<key>, #wrapped/<year>,
+// Views: #dashboard (default), #charts[/…] (see charts.js), #ruhmeshalle, #search, #song/<key>, #artist/<key>, #wrapped/<year> or /<yyyy-mm> (monthly review),
 // #settings, #setup (first start).
 let synced = false;
 async function route() {
@@ -24,7 +24,7 @@ async function route() {
   const hash = location.hash.slice(1);
   const slash = hash.indexOf('/');
   const [name, arg] = slash < 0 ? [hash, ''] : [hash.slice(0, slash), decodeURIComponent(hash.slice(slash + 1))];
-  const wrappedYear = name === 'wrapped' && /^\d{4}$/.test(arg) ? arg : null;
+  const wrappedYear = name === 'wrapped' && /^\d{4}(-\d{2})?$/.test(arg) ? arg : null; // year or month (review)
   let view = name;
   if (!configured) view = 'setup';
   else if (wrappedYear) view = 'wrapped';
@@ -35,7 +35,7 @@ async function route() {
   for (const v of VIEWS) $('view-' + v).hidden = v !== view;
   $('view-wrapped').hidden = view !== 'wrapped';
   document.body.classList.toggle('fullscreen', view === 'wrapped');
-  if (view === 'wrapped') return renderWrapped(Number(wrappedYear));
+  if (view === 'wrapped') return wrappedYear.length > 4 ? renderMonthReview(wrappedYear) : renderWrapped(Number(wrappedYear));
   $('settings-link').hidden = !configured || view === 'settings';
   $('nav').hidden = !configured || view === 'settings';
   for (const a of $('nav').querySelectorAll('a')) a.classList.toggle('active', a.dataset.view === view);

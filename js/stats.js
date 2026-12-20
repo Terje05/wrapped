@@ -5,14 +5,14 @@ import { norm, cleanTitle } from './parse.js';
 // Export plays count from 30 seconds, ListenBrainz plays always.
 export const counts = (p) => p.source === 'listenbrainz' || p.ms_played >= 30000;
 
-export function summarize(plays) {
+export function summarize(plays, creditsOf = soloCredit) {
   let ms = 0, count = 0;
   const artists = new Set(), songs = new Set();
   for (const p of plays) {
     ms += p.ms_played;
     if (!counts(p)) continue;
     count++;
-    artists.add(p.artist_key);
+    for (const c of creditsOf(p)) artists.add(c.key);
     songs.add(p.track_key);
   }
   return { ms, plays: count, artists: artists.size, songs: songs.size };
@@ -21,24 +21,70 @@ export function summarize(plays) {
 // Change in percent compared with the previous period; null if there is nothing to compare.
 export const change = (current, previous) => (previous ? ((current - previous) / previous) * 100 : null);
 
-// Top entries by plays (then listening time). keyOf picks the group (null = skip), make its fields.
+// Top entries by plays (then listening time). keyOf picks the group or groups (null = skip), make its fields.
 function top(plays, n, keyOf, make) {
   const groups = new Map();
   for (const p of plays) {
     if (!counts(p)) continue;
-    const k = keyOf(p);
-    if (k === null) continue;
-    let g = groups.get(k);
-    if (!g) groups.set(k, (g = { key: k, ...make(p), plays: 0, ms: 0, first: p.played_at, last: p.played_at }));
-    g.plays++;
-    g.ms += p.ms_played;
-    if (p.played_at < g.first) g.first = p.played_at;
-    if (p.played_at > g.last) g.last = p.played_at;
+    const keys = keyOf(p);
+    if (keys === null) continue;
+    for (const k of [].concat(keys)) {
+      let g = groups.get(k);
+      if (!g) groups.set(k, (g = { key: k, ...make(p, k), plays: 0, ms: 0, first: p.played_at, last: p.played_at }));
+      g.plays++;
+      g.ms += p.ms_played;
+      if (p.played_at < g.first) g.first = p.played_at;
+      if (p.played_at > g.last) g.last = p.played_at;
+    }
   }
   return [...groups.values()].sort((a, b) => b.plays - a.plays || b.ms - a.ms).slice(0, n);
 }
 
-export const topArtists = (plays, n = 10) => top(plays, n, (p) => p.artist_key, (p) => ({ artist: p.artist_name }));
+// Artists of a play: by default just its artist field; library.js passes all credited artists (see artistCredits).
+const soloCredit = (p) => [{ key: p.artist_key, name: p.artist_name }];
+export function topArtists(plays, n = 10, creditsOf = soloCredit) {
+  const names = new Map();
+  const keysOf = (p) => creditsOf(p).map((c) => (names.has(c.key) || names.set(c.key, c.name), c.key));
+  return top(plays, n, keysOf, (p, k) => ({ artist: names.get(k) }));
+}
+
+// All artists credited on a song: the artist field, split at "," and "&" only if every part
+// is an artist of its own in `known` (keeps "Simon & Garfunkel" or "Cliff Richard & The Shadows"
+// together), plus the artists after "feat."/"ft."/"with" in the title. Returns [{ key, name }],
+// main artist first. `known`: see knownArtists.
+const FEAT = /[([](?:feat\.?|ft\.?|featuring|with)\s+([^)\]]+)[)\]]/gi;
+const SEP = /(\s*(?:,|&|\band\b|\bfeat\.?|\bft\.?|\bfeaturing\b)\s*)/i;
+
+// "Tyler, The Creator & Kali Uchis" -> ["Tyler, The Creator", "Kali Uchis"]: names split at the
+// separators, keeping the longest runs of pieces that form a known artist.
+function splitNames(s, known) {
+  const bits = s.split(SEP); // names at even, separators at odd indexes
+  const names = [];
+  for (let i = 0; i < bits.length; i += 2) {
+    let j = bits.length - 1;
+    while (j > i && !known.has(norm(bits.slice(i, j + 1).join('')))) j -= 2;
+    names.push(bits.slice(i, j + 1).join('').trim());
+    i = j;
+  }
+  return names.filter(Boolean);
+}
+// Artists that exist on their own: every artist field, and every artist featured in a title.
+export function knownArtists(plays) {
+  const known = new Set();
+  for (const p of plays) known.add(p.artist_key);
+  for (const p of plays) for (const m of p.track_name.matchAll(FEAT)) for (const f of splitNames(m[1], known)) known.add(norm(f));
+  return known;
+}
+
+export function artistCredits(artist, track, known) {
+  const names = [];
+  const parts = splitNames(artist, known);
+  names.push(...(parts.length > 1 && parts.every((x) => known.has(norm(x))) ? parts : [artist.trim()]));
+  for (const m of track.matchAll(FEAT)) names.push(...splitNames(m[1], known));
+  const credits = new Map();
+  for (const name of names) if (name && !credits.has(norm(name))) credits.set(norm(name), { key: norm(name), name });
+  return [...credits.values()];
+}
 export const topSongs = (plays, n = 10) =>
   top(plays, n, (p) => p.track_key, (p) => ({ track: cleanTitle(p.track_name), artist: p.artist_name, artist_key: p.artist_key }));
 // Plays without album name (simple export) are ignored.
@@ -51,8 +97,8 @@ export const topAlbums = (plays, n = 10) =>
   );
 
 // Artists of `plays` that are not in `knownArtistKeys`, sorted like topArtists.
-export const newArtists = (plays, knownArtistKeys) =>
-  topArtists(plays, Infinity).filter((a) => !knownArtistKeys.has(a.key));
+export const newArtists = (plays, knownArtistKeys, creditsOf) =>
+  topArtists(plays, Infinity, creditsOf).filter((a) => !knownArtistKeys.has(a.key));
 
 // Longest run of consecutive Berlin days with at least one counted play.
 export function longestStreak(plays) {

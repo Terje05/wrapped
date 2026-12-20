@@ -1,6 +1,6 @@
 // All plays with derived data (songs, artists, weekly charts), loaded once and kept until the data changes.
 import { db } from './db.js';
-import { topSongs, topArtists, weeklyCharts, award, awardEvents } from './stats.js';
+import { topSongs, topArtists, weeklyCharts, award, awardEvents, artistCredits, knownArtists } from './stats.js';
 import { localDay, weekday } from './time.js';
 import { fmtNum, fmtDay, itemHtml } from './format.js';
 
@@ -33,11 +33,22 @@ async function load() {
       chart.set(e.key, c);
     }
   });
+  // Credited artists per song (see artistCredits): a song by "Riff Raff & Yelawolf" counts for both.
+  const known = knownArtists(plays);
+  const credits = new Map();
+  const creditsOf = (p) => {
+    let c = credits.get(p.track_key);
+    if (!c) credits.set(p.track_key, (c = artistCredits(p.artist_name, p.track_name, known)));
+    return c;
+  };
+  // rank: place among all artists of all time
+  const artists = new Map(topArtists(plays, Infinity, creditsOf).map((a, i) => [a.key, { ...a, rank: i + 1 }]));
+  const songs = new Map(topSongs(plays, Infinity).map((s) => [s.key, { ...s, credits: credits.get(s.key) }]));
   return {
     plays,
-    songs: new Map(topSongs(plays, Infinity).map((s) => [s.key, s])),
-    // rank: place among all artists of all time
-    artists: new Map(topArtists(plays, Infinity).map((a, i) => [a.key, { ...a, rank: i + 1 }])),
+    songs,
+    artists,
+    creditsOf,
     weeks,
     finished,
     current,
@@ -93,3 +104,17 @@ export const eventItems = (events) =>
       })
     )
     .join('');
+
+// Plays (sorted by time) in [from, to), found by binary search.
+export function between(plays, from, to) {
+  const index = (t) => {
+    let lo = 0, hi = plays.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (plays[mid].played_at < t) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  };
+  return plays.slice(index(from), index(to));
+}
