@@ -1,14 +1,10 @@
 // Weekly charts view: #charts (latest week) or #charts/<local day of the Monday>.
 import { library, badges, songHref } from './library.js';
-import { isoWeek, DAY } from './time.js';
-import { fmtNum, itemHtml } from './format.js';
+import { DAY } from './time.js';
+import { fmtNum, itemHtml, weekText } from './format.js';
 
 const $ = (id) => document.getElementById(id);
 const dayText = (day, opts) => new Date(day * DAY).toLocaleDateString('de-DE', { timeZone: 'UTC', ...opts });
-const weekText = (start) => {
-  const { week, year } = isoWeek(start);
-  return `KW ${week} · ${year}`;
-};
 
 function trend(prev, rank) {
   if (prev === 'new') return '<small class="trend new">NEU</small>';

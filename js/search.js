@@ -2,7 +2,7 @@
 import { library, badges, awardText, songHref, artistHref } from './library.js';
 import { award } from './stats.js';
 import { norm } from './parse.js';
-import { fmtNum, fmtDuration, fmtDay, itemHtml, escapeHtml as e } from './format.js';
+import { fmtNum, fmtDuration, fmtDay, itemHtml, weekText, escapeHtml as e } from './format.js';
 
 const $ = (id) => document.getElementById(id);
 const songItem = (lib, s) =>
@@ -59,19 +59,51 @@ export async function renderArtist(key) {
   const lib = await library();
   const a = lib.artists.get(key);
   if (!a) return notFound();
-  const songs = [...lib.songs.values()].filter((s) => s.artist_key === key);
-  const charted = songs.filter((s) => lib.chart.has(s.key));
+  const songs = [...lib.songs.values()].filter((s) => s.artist_key === key); // sorted by streams
+  const charted = songs.filter((s) => lib.chart.has(s.key)).sort((x, y) => lib.chart.get(x.key).first - lib.chart.get(y.key).first);
   const ones = charted.filter((s) => lib.chart.get(s.key).ones);
+  const awards = songs.map((s) => award(s.plays)).filter(Boolean);
+  const platinum = awards.filter((w) => w.kind === 'platinum').length;
+  const gold = awards.length - platinum;
+  const count = (n, one, many) => `${fmtNum(n)} ${n === 1 ? one : many}`;
+
   $('detail').innerHTML = `
-    <div class="card"><h2 class="detail-title">${e(a.artist)}</h2></div>
+    <div class="card">
+      <h2 class="detail-title">${e(a.artist)}</h2>
+      <p class="muted">Platz ${fmtNum(a.rank)} deiner Top-Künstler</p>
+    </div>
     ${tiles([['Streams', fmtNum(a.plays)], ['Hörzeit', fmtDuration(a.ms)], ['Songs', fmtNum(songs.length)], ['Zum ersten Mal', fmtDay(a.first)]])}
     <div class="card">
-      <h2>Wochencharts</h2>
-      <p>${fmtNum(charted.length)} ${charted.length === 1 ? 'Song' : 'Songs'} in den Top 20 · ${fmtNum(ones.length)} auf Platz 1</p>
+      <h2>Auszeichnungen</h2>
+      <p class="award-summary">
+        <span><span class="one">1</span> ${count(ones.length, 'Nummer-1-Hit', 'Nummer-1-Hits')}</span>
+        <span><i class="disc platinum"></i> ${count(platinum, 'Platin-Song', 'Platin-Songs')}</span>
+        <span><i class="disc gold"></i> ${count(gold, 'Gold-Song', 'Gold-Songs')}</span>
+      </p>
+      ${ones.length || awards.length
+        ? `<ul class="top">${songs.filter((s) => award(s.plays) || lib.chart.get(s.key)?.ones).map((s) => itemHtml({ title: s.track, href: songHref(s.key), badges: badges(lib, s.key), side: fmtNum(s.plays) })).join('')}</ul>`
+        : ''}
     </div>
     <div class="card">
-      <h2>Top-Songs</h2>
-      <ol class="top">${songs.slice(0, 10).map((s, i) => itemHtml({ rank: i + 1, title: s.track, href: songHref(s.key), badges: badges(lib, s.key), side: fmtNum(s.plays) })).join('')}</ol>
+      <h2>Charthistorie</h2>
+      ${charted.length
+        ? `<ol class="top charts">${charted.map((s) => {
+            const c = lib.chart.get(s.key);
+            return itemHtml({
+              rank: `<b>${c.peak}</b><small class="trend">Platz</small>`,
+              title: s.track,
+              sub: `Einstieg ${weekText(c.first)}`,
+              meta: `${count(c.weeks, 'Woche', 'Wochen')}${c.ones ? ` · ${fmtNum(c.ones)}× Platz 1` : ' in den Charts'}`,
+              href: songHref(s.key),
+              badges: badges(lib, s.key),
+              cover: false,
+            });
+          }).join('')}</ol>`
+        : '<p class="muted">Noch kein Song in den Top 20 einer abgeschlossenen Woche.</p>'}
+    </div>
+    <div class="card">
+      <h2>Alle Songs</h2>
+      <ol class="top">${songs.map((s, i) => itemHtml({ rank: i + 1, title: s.track, href: songHref(s.key), badges: badges(lib, s.key), side: fmtNum(s.plays) })).join('')}</ol>
     </div>`;
 }
 

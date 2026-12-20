@@ -1,3 +1,5 @@
+import { isoWeek } from './time.js';
+
 export const fmtNum = (n) => n.toLocaleString('de-DE');
 
 export const fmtDate = (ms) =>
@@ -22,3 +24,9 @@ export function itemHtml({ rank, title, sub = '', meta = '', href, badges = '', 
 }
 
 export const fmtDay = (ms) => new Date(ms).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'medium' });
+
+// "KW 49 · 2026" for the Monday (local day) of a week
+export function weekText(start) {
+  const { week, year } = isoWeek(start);
+  return `KW ${week} · ${year}`;
+}
