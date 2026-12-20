@@ -10,3 +10,15 @@ export function fmtDuration(ms) {
 }
 
 export const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+// One row of a list. title, sub and meta are plain text; rank, badges and side are HTML.
+export function itemHtml({ rank, title, sub = '', meta = '', href, badges = '', side = '', cover = true }) {
+  const inner = `${rank !== undefined ? `<span class="rank">${rank}</span>` : ''}
+    ${cover ? `<span class="cover" aria-hidden="true">${escapeHtml(([...title.trim()][0] || '–').toUpperCase())}</span>` : ''}
+    <span class="name"><b>${escapeHtml(title)}</b>${sub ? `<small>${escapeHtml(sub)}</small>` : ''}${meta ? `<small>${escapeHtml(meta)}</small>` : ''}</span>
+    ${badges ? `<span class="badges">${badges}</span>` : ''}
+    <span class="count">${side}</span>`;
+  return `<li>${href ? `<a href="${escapeHtml(href)}">${inner}</a>` : inner}</li>`;
+}
+
+export const fmtDay = (ms) => new Date(ms).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'medium' });

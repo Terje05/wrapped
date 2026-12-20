@@ -2,6 +2,7 @@ import { db } from './db.js';
 import { periodRange, toLocal, DAY } from './time.js';
 import { counts, summarize, topArtists, topSongs, topAlbums, newArtists, longestStreak, msPerDay, msPerHour } from './stats.js';
 import { fmtNum, escapeHtml as e } from './format.js';
+import { library, badges } from './library.js';
 
 const view = document.getElementById('view-wrapped');
 const min = (ms) => fmtNum(Math.round(ms / 60e3));
@@ -37,8 +38,9 @@ async function buildSlides(year, r, plays, running) {
   await db.plays.where('played_at').below(r.from).each((p) => counts(p) && known.add(p.artist_key));
   const fresh = known.size ? newArtists(plays, known) : null;
 
+  const lib = await library();
   const songList = (n) =>
-    `<ol class="list">${songs.slice(0, n).map((s) => `<li><b>${e(s.track)}</b><small>${e(s.artist)}</small></li>`).join('')}</ol>`;
+    `<ol class="list">${songs.slice(0, n).map((s) => `<li><b>${e(s.track)} <span class="badges">${badges(lib, s.key)}</span></b><small>${e(s.artist)}</small></li>`).join('')}</ol>`;
 
   const slides = [
     slide(`Dein Jahr ${year}${running ? ' (bis heute)' : ''}`,

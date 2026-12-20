@@ -1,16 +1,13 @@
 import { db } from './db.js';
 import { periodRange, toLocal, DAY } from './time.js';
 import { summarize, change, topArtists, topSongs, msPerDay, msPerHour } from './stats.js';
-import { fmtNum, fmtDuration, escapeHtml } from './format.js';
+import { fmtNum, fmtDuration, itemHtml } from './format.js';
+import { library, badges, songHref, artistHref } from './library.js';
 
 const $ = (id) => document.getElementById(id);
 
-// "Gesamt" reads every play: keep it in memory until the data changes.
-let allPlays = null;
-export const invalidate = () => (allPlays = null);
-
 async function playsBetween(from, to) {
-  if (from === -Infinity) return (allPlays ??= await db.plays.orderBy('played_at').toArray());
+  if (from === -Infinity) return (await library()).plays;
   return db.plays.where('played_at').between(from, to, true, false).toArray();
 }
 
@@ -34,9 +31,10 @@ export async function renderDashboard() {
   const token = ++renderToken;
   const value = $('period').value;
   const r = periodRange(/^\d+$/.test(value) ? Number(value) : value);
-  const [plays, prev] = await Promise.all([
+  const [plays, prev, lib] = await Promise.all([
     playsBetween(r.from, r.to),
     r.prevFrom === null ? null : playsBetween(r.prevFrom, r.prevTo),
+    library(),
   ]);
   if (token !== renderToken) return; // a newer selection is already being rendered
 
@@ -47,8 +45,10 @@ export async function renderDashboard() {
   tile('artists', fmtNum(s.artists), s.artists, p?.artists);
   tile('songs', fmtNum(s.songs), s.songs, p?.songs);
 
-  $('top-artists').innerHTML = list(topArtists(plays).map((a) => [a.artist, '', a.plays]));
-  $('top-songs').innerHTML = list(topSongs(plays).map((t) => [t.track, t.artist, t.plays]));
+  $('top-artists').innerHTML = list(topArtists(plays).map((a) => ({ title: a.artist, href: artistHref(a.key), side: fmtNum(a.plays) })));
+  $('top-songs').innerHTML = list(
+    topSongs(plays).map((t) => ({ title: t.track, sub: t.artist, href: songHref(t.key), badges: badges(lib, t.key), side: fmtNum(t.plays) }))
+  );
 
   renderDays(plays, plays.length ? Math.max(r.from, plays[0].played_at) : r.from, r.to - 1);
   bar('chart-hours', [...Array(24).keys()].map((h) => `${h}`), msPerHour(plays).map((ms) => ms / 60e3), 'Min.');
@@ -64,14 +64,7 @@ function tile(id, text, current, previous) {
 
 function list(rows) {
   if (!rows.length) return '<li class="muted">Keine Daten in diesem Zeitraum.</li>';
-  return rows
-    .map(([title, sub, plays], i) => `<li>
-      <span class="rank">${i + 1}</span>
-      <span class="cover" aria-hidden="true">${escapeHtml(([...title.trim()][0] || '–').toUpperCase())}</span>
-      <span class="name"><b>${escapeHtml(title)}</b>${sub ? `<small>${escapeHtml(sub)}</small>` : ''}</span>
-      <span class="count">${fmtNum(plays)}</span>
-    </li>`)
-    .join('');
+  return rows.map((row, i) => itemHtml({ rank: i + 1, ...row })).join('');
 }
 
 // Listening time per day; for more than a year per month, so the bars stay readable.

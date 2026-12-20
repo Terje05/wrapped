@@ -1,0 +1,55 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { makePlay } from '../js/parse.js';
+import { award, weeklyCharts } from '../js/stats.js';
+import { isoWeek, localDay } from '../js/time.js';
+
+const play = (at, track, ms = 60000, source = 'export') =>
+  makePlay({ played_at: Date.parse(at), track_name: track, artist_name: 'A', ms_played: ms, source });
+const times = (n, at, track, ms) => Array.from({ length: n }, () => play(at, track, ms));
+const monday = (date) => localDay(Date.parse(date + 'T12:00:00Z'));
+
+test('record awards: gold from 25, platinum from 50, one more platinum every 50', () => {
+  assert.equal(award(24), null);
+  assert.deepEqual(award(25), { kind: 'gold', times: 1 });
+  assert.deepEqual(award(49), { kind: 'gold', times: 1 });
+  assert.deepEqual(award(50), { kind: 'platinum', times: 1 });
+  assert.deepEqual(award(99), { kind: 'platinum', times: 1 });
+  assert.deepEqual(award(100), { kind: 'platinum', times: 2 });
+  assert.deepEqual(award(175), { kind: 'platinum', times: 3 });
+});
+
+test('ISO calendar weeks, also at year boundaries', () => {
+  assert.deepEqual(isoWeek(monday('2026-12-14')), { year: 2026, week: 51 });
+  assert.deepEqual(isoWeek(monday('2026-12-28')), { year: 2026, week: 53 });
+  assert.deepEqual(isoWeek(monday('2027-01-04')), { year: 2027, week: 1 });
+  assert.deepEqual(isoWeek(monday('2024-12-30')), { year: 2025, week: 1 });
+});
+
+test('weekly charts: Monday to Sunday in Berlin, ranked by plays then time, with trend, peak and weeks', () => {
+  const weeks = weeklyCharts([
+    // Week of 2026-03-02: Sunday 23:30 Berlin (22:30 UTC) still belongs to it
+    ...times(3, '2026-03-02T10:00:00Z', 'X'),
+    ...times(2, '2026-03-08T22:30:00Z', 'Y'),
+    ...times(2, '2026-03-03T10:00:00Z', 'Z', 30000), // same plays as Y, less time
+    play('2026-03-03T11:00:00Z', 'X', 10000), // under 30 s: not counted
+    // Next week: Y climbs to 1, X falls, W is new
+    ...times(4, '2026-03-09T10:00:00Z', 'Y'),
+    ...times(1, '2026-03-09T11:00:00Z', 'X'),
+    ...times(2, '2026-03-10T11:00:00Z', 'W'),
+    // A week later, after a gap: Z comes back
+    ...times(1, '2026-03-23T10:00:00Z', 'Z'),
+  ]);
+  assert.deepEqual(weeks.map((w) => w.start), [monday('2026-03-02'), monday('2026-03-09'), monday('2026-03-23')]);
+  const row = (w, e) => [e.track, e.plays, e.rank, e.prev, e.peak, e.weeks];
+  assert.deepEqual(weeks[0].entries.map((e) => row(0, e)), [['X', 3, 1, 'new', 1, 1], ['Y', 2, 2, 'new', 2, 1], ['Z', 2, 3, 'new', 3, 1]]);
+  assert.deepEqual(weeks[1].entries.map((e) => row(1, e)), [['Y', 4, 1, 2, 1, 2], ['W', 2, 2, 'new', 2, 1], ['X', 1, 3, 1, 1, 2]]);
+  assert.deepEqual(weeks[2].entries.map((e) => row(2, e)), [['Z', 1, 1, 're', 1, 2]]);
+});
+
+test('weekly charts keep the top 20', () => {
+  const plays = Array.from({ length: 25 }, (_, i) => times(30 - i, '2026-03-02T10:00:00Z', 'S' + i)).flat();
+  const [week] = weeklyCharts(plays);
+  assert.equal(week.entries.length, 20);
+  assert.equal(week.entries[19].track, 'S19');
+});

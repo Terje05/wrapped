@@ -1,5 +1,5 @@
 // Pure statistics on arrays of plays: also used by the Node tests.
-import { localDay, localHour } from './time.js';
+import { localDay, localHour, weekday } from './time.js';
 import { norm, cleanTitle } from './parse.js';
 
 // Export plays count from 30 seconds, ListenBrainz plays always.
@@ -29,16 +29,18 @@ function top(plays, n, keyOf, make) {
     const k = keyOf(p);
     if (k === null) continue;
     let g = groups.get(k);
-    if (!g) groups.set(k, (g = { key: k, ...make(p), plays: 0, ms: 0 }));
+    if (!g) groups.set(k, (g = { key: k, ...make(p), plays: 0, ms: 0, first: p.played_at, last: p.played_at }));
     g.plays++;
     g.ms += p.ms_played;
+    if (p.played_at < g.first) g.first = p.played_at;
+    if (p.played_at > g.last) g.last = p.played_at;
   }
   return [...groups.values()].sort((a, b) => b.plays - a.plays || b.ms - a.ms).slice(0, n);
 }
 
 export const topArtists = (plays, n = 10) => top(plays, n, (p) => p.artist_key, (p) => ({ artist: p.artist_name }));
 export const topSongs = (plays, n = 10) =>
-  top(plays, n, (p) => p.track_key, (p) => ({ track: cleanTitle(p.track_name), artist: p.artist_name }));
+  top(plays, n, (p) => p.track_key, (p) => ({ track: cleanTitle(p.track_name), artist: p.artist_name, artist_key: p.artist_key }));
 // Plays without album name (simple export) are ignored.
 export const topAlbums = (plays, n = 10) =>
   top(
@@ -81,4 +83,42 @@ export function msPerHour(plays) {
   const ms = new Array(24).fill(0);
   for (const p of plays) ms[localHour(p.played_at)] += p.ms_played;
   return ms;
+}
+
+// Record award for a song's streams of all time: gold from 25, platinum from 50,
+// then one more platinum every 50 streams (100 = 2× platinum).
+export function award(plays) {
+  if (plays >= 50) return { kind: 'platinum', times: Math.floor(plays / 50) };
+  if (plays >= 25) return { kind: 'gold', times: 1 };
+  return null;
+}
+
+// Weekly song charts like Spotify's weekly charts: weeks from Monday to Sunday (Berlin),
+// top 20 by plays, then listening time. Weeks without plays are left out.
+// Returns [{ start: local day of the Monday, entries: [{ ...song, rank, prev, peak, weeks }] }], oldest first.
+// prev: rank of the week before, 'new' (first time in the charts) or 're' (back after a break);
+// peak and weeks (weeks in the charts) count up to and including this week.
+export const CHART_SIZE = 20;
+export function weeklyCharts(plays) {
+  const byWeek = new Map();
+  for (const p of plays) {
+    if (!counts(p)) continue;
+    const day = localDay(p.played_at);
+    const start = day - weekday(day);
+    let list = byWeek.get(start);
+    if (!list) byWeek.set(start, (list = []));
+    list.push(p);
+  }
+  const history = new Map(); // track_key -> { peak, weeks, start, rank } of its last chart week
+  return [...byWeek.keys()].sort((a, b) => a - b).map((start) => ({
+    start,
+    entries: topSongs(byWeek.get(start), CHART_SIZE).map((song, i) => {
+      const rank = i + 1;
+      const h = history.get(song.key);
+      const prev = !h ? 'new' : h.start === start - 7 ? h.rank : 're';
+      const now = { peak: Math.min(h?.peak ?? rank, rank), weeks: (h?.weeks ?? 0) + 1, start, rank };
+      history.set(song.key, now);
+      return { ...song, rank, prev, peak: now.peak, weeks: now.weeks };
+    }),
+  }));
 }

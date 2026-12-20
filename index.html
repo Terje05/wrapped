@@ -23,6 +23,11 @@
       <h1><a href="#">Wrapped</a></h1>
       <a id="settings-link" href="#settings" aria-label="Einstellungen" hidden>⚙</a>
     </header>
+    <nav id="nav" hidden>
+      <a href="#dashboard" data-view="dashboard">Übersicht</a>
+      <a href="#charts" data-view="charts">Charts</a>
+      <a href="#search" data-view="search">Suche</a>
+    </nav>
 
     <!-- First start -->
     <section id="view-setup" hidden>
@@ -99,6 +104,21 @@
         <h2>Hörzeit nach Uhrzeit</h2>
         <div class="chart"><canvas id="chart-hours"></canvas></div>
       </div>
+    </section>
+
+    <!-- Weekly charts, #charts or #charts/<day> -->
+    <section id="view-charts" hidden><div id="charts"></div></section>
+
+    <!-- Search -->
+    <section id="view-search" hidden>
+      <input id="search-input" type="search" placeholder="Song oder Künstler suchen" aria-label="Suche" autocomplete="off" spellcheck="false">
+      <div id="search-results" class="card"></div>
+    </section>
+
+    <!-- Song or artist, #song/<key> or #artist/<key> -->
+    <section id="view-detail" hidden>
+      <button id="back" class="button small secondary">‹ Zurück</button>
+      <div id="detail"></div>
     </section>
 
     <!-- Settings -->

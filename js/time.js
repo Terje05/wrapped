@@ -30,6 +30,13 @@ export const localHour = (ms) => Math.floor((toLocal(ms) % DAY) / HOUR);
 export const weekday = (day) => (day + 3) % 7; // 0 = Monday (1970-01-01 was a Thursday)
 export const dayStart = (day) => fromLocal(day * DAY);
 
+// ISO calendar week of a Monday (local day): the week belongs to the year of its Thursday.
+export function isoWeek(monday) {
+  const thursday = monday + 3;
+  const year = new Date(thursday * DAY).getUTCFullYear();
+  return { year, week: Math.floor((thursday - Date.UTC(year, 0, 1) / DAY) / 7) + 1 };
+}
+
 // Time ranges [from, to) in UTC ms, with the previous range of equal length for comparison.
 // Running periods (today, week, month, year) are compared with the same elapsed part of
 // the previous period, e.g. Monday to Wednesday 14:00 with last Monday to Wednesday 14:00.

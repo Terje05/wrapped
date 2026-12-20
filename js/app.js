@@ -1,25 +1,33 @@
 import { getMeta, setMeta, lastOf, migrateKeys } from './db.js';
 import { importFiles } from './import.js';
 import { sync } from './listenbrainz.js';
-import { renderDashboard, fillYears, invalidate } from './dashboard.js';
+import { renderDashboard, fillYears } from './dashboard.js';
+import { invalidate } from './library.js';
+import { renderCharts } from './charts.js';
+import { renderSearch, renderSong, renderArtist } from './search.js';
 import { saveBackup, loadBackup, deleteAll } from './settings.js';
 import { renderWrapped } from './wrapped.js';
 import { fmtNum, fmtDate } from './format.js';
 
 const $ = (id) => document.getElementById(id);
 const STALE_MS = 3 * 24 * 3600e3;
-const VIEWS = ['setup', 'dashboard', 'settings'];
+const VIEWS = ['setup', 'dashboard', 'charts', 'search', 'detail', 'settings'];
 
 const isConfigured = async () => !!(await getMeta('lb_user'));
 
-// Views: #dashboard (default), #settings, #setup (first start).
+// Views: #dashboard (default), #charts[/<day>], #search, #song/<key>, #artist/<key>, #wrapped/<year>,
+// #settings, #setup (first start).
 let synced = false;
 async function route() {
   const configured = await isConfigured();
-  let view = location.hash.slice(1);
-  const wrappedYear = /^wrapped\/(\d{4})$/.exec(view)?.[1];
+  const hash = location.hash.slice(1);
+  const slash = hash.indexOf('/');
+  const [name, arg] = slash < 0 ? [hash, ''] : [hash.slice(0, slash), decodeURIComponent(hash.slice(slash + 1))];
+  const wrappedYear = name === 'wrapped' && /^\d{4}$/.test(arg) ? arg : null;
+  let view = name;
   if (!configured) view = 'setup';
   else if (wrappedYear) view = 'wrapped';
+  else if (name === 'song' || name === 'artist') view = 'detail';
   else if (!VIEWS.includes(view)) view = 'dashboard';
 
   for (const v of VIEWS) $('view-' + v).hidden = v !== view;
@@ -27,6 +35,12 @@ async function route() {
   document.body.classList.toggle('fullscreen', view === 'wrapped');
   if (view === 'wrapped') return renderWrapped(Number(wrappedYear));
   $('settings-link').hidden = !configured || view === 'settings';
+  $('nav').hidden = !configured || view === 'settings';
+  for (const a of $('nav').querySelectorAll('a')) a.classList.toggle('active', a.dataset.view === view);
+  if (view !== 'setup' && view !== 'settings') scrollTo(0, 0);
+  if (view === 'charts') renderCharts(arg ? Number(arg) : null);
+  if (view === 'search') renderSearch();
+  if (view === 'detail') (name === 'song' ? renderSong : renderArtist)(arg);
   $('setup-user').hidden = configured;
   $('setup-import').hidden = !configured;
 
@@ -77,6 +91,9 @@ for (const input of document.querySelectorAll('.import-files')) {
 }
 
 $('period').addEventListener('change', renderDashboard);
+$('search-input').addEventListener('input', renderSearch);
+// Back from a detail page; the installed app has no browser back button.
+$('back').addEventListener('click', () => (history.length > 1 ? history.back() : (location.hash = 'search')));
 $('refresh').addEventListener('click', () => runSync());
 
 let syncing = false;
@@ -89,10 +106,7 @@ async function runSync() {
     $('sync-status').textContent = added ? `${fmtNum(added)} neue Songs.` : 'Keine neuen Songs.';
     if (added) {
       invalidate();
-      if (!$('view-dashboard').hidden) {
-        await fillYears();
-        renderDashboard();
-      }
+      if ($('view-settings').hidden && $('view-wrapped').hidden) route();
     }
   } catch (err) {
     $('sync-status').textContent = syncErrorText(err);
