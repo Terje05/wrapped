@@ -22,12 +22,13 @@ async function call(user, path, params = {}) {
     if (wait > 0) await sleep(wait);
     lastRequest = Date.now();
     const res = await fetch(API + encodeURIComponent(user) + path + '?' + new URLSearchParams(params));
-    if (res.status === 429 && attempt < 5) {
-      await sleep((Number(res.headers.get('X-RateLimit-Reset-In')) || 5) * 1000 + 500);
+    // 429: too many requests. A page without JSON: ListenBrainz' occasional browser check. Both: wait, retry.
+    const data = await res.json().catch(() => null);
+    if ((res.status === 429 || !data) && attempt < 5) {
+      await sleep((Number(res.headers.get('X-RateLimit-Reset-In')) || 3 * attempt) * 1000 + 500);
       continue;
     }
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new SyncError(res.status, data.error || `HTTP ${res.status}`);
+    if (!res.ok || !data?.payload) throw new SyncError(res.status, data?.error || `HTTP ${res.status}`);
     return data.payload;
   }
 }

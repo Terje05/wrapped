@@ -81,7 +81,7 @@ const headers = {
   'User-Agent': 'Wrapped-Import/1.0 ( https://github.com/Terje05/wrapped )',
 };
 
-const check = await (await fetch(API + 'validate-token', { headers })).json().catch(() => fail('ListenBrainz antwortet gerade nicht wie erwartet. Bitte später erneut versuchen.'));
+const check = await request('validate-token');
 if (!check.valid) fail('Der Token ist ungültig.');
 const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
 const answer = await rl.question(`Zum ListenBrainz-Konto "${check.user_name}" hochladen? Sie sind dort öffentlich sichtbar. (j/n) `);
@@ -90,18 +90,24 @@ if (answer.trim().toLowerCase() !== 'j') fail('Abgebrochen, nichts hochgeladen.'
 
 for (let i = 0; i < listens.length; i += BATCH) {
   const body = JSON.stringify({ listen_type: 'import', payload: listens.slice(i, i + BATCH) });
-  for (let attempt = 1; ; attempt++) {
-    const res = await fetch(API + 'submit-listens', { method: 'POST', headers, body });
-    if (res.ok) break;
-    if ((res.status === 429 || res.status >= 500) && attempt < 6) {
-      await new Promise((r) => setTimeout(r, ((Number(res.headers.get('X-RateLimit-Reset-In')) || 5) + 1) * 1000));
-      continue;
-    }
-    fail(`Fehler ${res.status}: ${await res.text()}\nBereits hochgeladen: ${i} Songs. Erneut starten ist ohne Doppelte möglich.`);
-  }
+  await request('submit-listens', body, `Bereits hochgeladen: ${i} Songs. Erneut starten ist ohne Doppelte möglich.`);
   process.stdout.write(`\rHochgeladen: ${Math.min(i + BATCH, listens.length).toLocaleString('de-DE')} von ${listens.length.toLocaleString('de-DE')}`);
 }
 console.log('\nFertig. ListenBrainz braucht evtl. einige Minuten, bis alles erscheint; danach die App öffnen.');
+
+// One API call with retries. ListenBrainz sometimes answers with a browser check page (HTML)
+// instead of JSON, and with 429 when there are too many requests: both are waited out.
+async function request(endpoint, body, hint = '') {
+  for (let attempt = 1; ; attempt++) {
+    const res = await fetch(API + endpoint, body ? { method: 'POST', headers, body } : { headers }).catch(() => null);
+    const json = res?.headers.get('content-type')?.includes('application/json') ? await res.json().catch(() => null) : null;
+    if (json && res.ok) return json;
+    if (json && res.status !== 429 && res.status < 500) fail(`Fehler ${res.status}: ${json.error ?? ''}\n${hint}`);
+    if (attempt === 10) fail(`ListenBrainz antwortet gerade nicht. Bitte später erneut versuchen.\n${hint}`);
+    const wait = Number(res?.headers.get('X-RateLimit-Reset-In')) || attempt * 3;
+    await new Promise((r) => setTimeout(r, (wait + 1) * 1000));
+  }
+}
 
 function fail(message) {
   console.error(message);
