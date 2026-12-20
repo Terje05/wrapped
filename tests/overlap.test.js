@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makePlay, parseExport, parseLastfmTrack, planImport, outsideExport } from '../js/parse.js';
+import { makePlay, parseExport, parseListen, planImport, outsideExport } from '../js/parse.js';
 
 const empty = { extFrom: Infinity, extTo: -Infinity, exportFrom: Infinity, exportTo: -Infinity };
 const play = (at, source, ms = 60000) =>
   makePlay({ played_at: Date.parse(at), track_name: 'T', artist_name: 'A', ms_played: ms, source });
 
-test('Last.fm plays inside the export range are dropped, boundaries included', () => {
+test('ListenBrainz plays inside the export range are dropped, boundaries included', () => {
   const from = Date.parse('2026-01-01T00:00:00Z'), to = Date.parse('2026-06-30T00:00:00Z');
   const at = (s) => ({ played_at: Date.parse(s) });
   assert.equal(outsideExport(at('2025-12-31T23:59:59Z'), from, to), true);
@@ -15,7 +15,7 @@ test('Last.fm plays inside the export range are dropped, boundaries included', (
   assert.equal(outsideExport(at('2026-06-30T00:00:01Z'), from, to), true);
 });
 
-test('import sets the export range; Last.fm in that range is to be deleted', () => {
+test('import sets the export range; ListenBrainz in that range is to be deleted', () => {
   const plan = planImport([play('2026-02-01T10:00:00Z', 'export_simple'), play('2026-03-01T10:00:00Z', 'export_simple')], empty);
   assert.equal(plan.exportFrom, Date.parse('2026-02-01T10:00:00Z'));
   assert.equal(plan.exportTo, Date.parse('2026-03-01T10:00:00Z'));
@@ -61,8 +61,10 @@ test('export parsing keeps music only and stores no personal fields', () => {
   assert.ok(!('ip_addr' in plays[0]) && !('conn_country' in plays[0]) && !('user_agent' in plays[0]));
 });
 
-test('Last.fm "now playing" entry is skipped', () => {
-  assert.equal(parseLastfmTrack({ name: 'T', artist: { '#text': 'A' }, '@attr': { nowplaying: 'true' } }), null);
-  const t = parseLastfmTrack({ name: 'T', artist: { '#text': 'A' }, album: { '#text': 'L' }, date: { uts: '1767225600' } });
-  assert.equal(t.played_at, 1767225600000);
+test('ListenBrainz listen is parsed with track length', () => {
+  const t = parseListen({ listened_at: 1767225600, track_metadata: { artist_name: 'A', track_name: 'T', release_name: 'L', additional_info: { duration_ms: 201000 } } });
+  assert.deepEqual([t.played_at, t.album_name, t.duration_ms, t.track_key], [1767225600000, 'L', 201000, 'a\u001ft']);
+  assert.equal(parseListen({ listened_at: 1767225600, track_metadata: { artist_name: 'A', track_name: 'T', additional_info: { duration: 180 } } }).duration_ms, 180000);
+  assert.equal(parseListen({ listened_at: 1767225600, track_metadata: { artist_name: 'A', track_name: 'T' } }).duration_ms, 0);
+  assert.equal(parseListen({ listened_at: 1767225600, track_metadata: { track_name: 'T' } }), null);
 });

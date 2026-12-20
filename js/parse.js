@@ -3,11 +3,11 @@
 export const norm = (s) => s.trim().toLowerCase();
 export const trackKey = (artist, track) => norm(artist) + '\u001f' + norm(track);
 
-// source: 'export' (extended export), 'export_simple' (simple export) or 'lastfm'
+// source: 'export' (extended export), 'export_simple' (simple export) or 'listenbrainz'
 export function makePlay({ played_at, track_name, artist_name, album_name = '', ms_played, source, is_estimated = false }) {
   const artist_key = norm(artist_name);
   const track_key = trackKey(artist_name, track_name);
-  const uid = source === 'lastfm' ? `lfm|${played_at}|${track_key}` : `${played_at}|${track_key}|${ms_played}`;
+  const uid = source === 'listenbrainz' ? `lb|${played_at}|${track_key}` : `${played_at}|${track_key}|${ms_played}`;
   return { uid, played_at, track_name, artist_name, album_name, ms_played, source, is_estimated, artist_key, track_key };
 }
 
@@ -48,7 +48,7 @@ const MINUTE = 60e3;
 // Decides how an import changes the stored data. `stored` holds the ranges already in the
 // database (±Infinity if empty): ext* = extended export, export* = any export.
 // - The extended export replaces the simple export (minute precision) in its range.
-// - Last.fm plays between exportFrom and exportTo must be deleted.
+// - ListenBrainz plays between exportFrom and exportTo must be deleted.
 export function planImport(plays, { extFrom, extTo, exportFrom, exportTo }) {
   for (const p of plays) {
     if (p.source !== 'export') continue;
@@ -67,19 +67,20 @@ export function planImport(plays, { extFrom, extTo, exportFrom, exportTo }) {
   return { plays, deleteSimple, exportFrom, exportTo };
 }
 
-// The export takes precedence: Last.fm plays inside its range are dropped.
+// The export takes precedence: ListenBrainz plays inside its range are dropped.
 export const outsideExport = (t, exportFrom, exportTo) => t.played_at < exportFrom || t.played_at > exportTo;
 
-// One track object from user.getRecentTracks; null for the "now playing" entry.
-export function parseLastfmTrack(t) {
-  if (t['@attr']?.nowplaying === 'true' || !t.date) return null;
-  const artist_name = t.artist?.['#text'] ?? t.artist?.name ?? '';
-  if (!artist_name || !t.name) return null;
+// One listen from the ListenBrainz API (GET /1/user/<name>/listens).
+export function parseListen(l) {
+  const m = l.track_metadata ?? {};
+  if (!m.artist_name || !m.track_name || !l.listened_at) return null;
+  const info = m.additional_info ?? {};
   return {
-    played_at: Number(t.date.uts) * 1000,
-    track_name: t.name,
-    artist_name,
-    album_name: t.album?.['#text'] || '',
-    track_key: trackKey(artist_name, t.name),
+    played_at: l.listened_at * 1000,
+    track_name: m.track_name,
+    artist_name: m.artist_name,
+    album_name: m.release_name || '',
+    track_key: trackKey(m.artist_name, m.track_name),
+    duration_ms: Number(info.duration_ms) || Number(info.duration) * 1000 || 0,
   };
 }

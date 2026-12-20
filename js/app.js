@@ -1,6 +1,6 @@
 import { getMeta, setMeta, lastOf } from './db.js';
 import { importFiles } from './import.js';
-import { sync } from './lastfm.js';
+import { sync } from './listenbrainz.js';
 import { renderDashboard, fillYears, invalidate } from './dashboard.js';
 import { saveBackup, loadBackup, deleteAll } from './settings.js';
 import { renderWrapped } from './wrapped.js';
@@ -10,7 +10,7 @@ const $ = (id) => document.getElementById(id);
 const STALE_MS = 3 * 24 * 3600e3;
 const VIEWS = ['setup', 'dashboard', 'settings'];
 
-const isConfigured = async () => !!((await getMeta('lastfm_user')) && (await getMeta('lastfm_key')));
+const isConfigured = async () => !!(await getMeta('lb_user'));
 
 // Views: #dashboard (default), #settings, #setup (first start).
 let synced = false;
@@ -27,7 +27,7 @@ async function route() {
   document.body.classList.toggle('fullscreen', view === 'wrapped');
   if (view === 'wrapped') return renderWrapped(Number(wrappedYear));
   $('settings-link').hidden = !configured || view === 'settings';
-  $('setup-lastfm').hidden = configured;
+  $('setup-user').hidden = configured;
   $('setup-import').hidden = !configured;
 
   if (view === 'dashboard') {
@@ -40,20 +40,16 @@ async function route() {
     }
   }
   if (view === 'settings') {
-    for (const form of document.querySelectorAll('.lastfm-form')) {
-      form.user.value = (await getMeta('lastfm_user')) ?? '';
-      form.key.value = (await getMeta('lastfm_key')) ?? '';
-    }
+    for (const form of document.querySelectorAll('.user-form')) form.user.value = (await getMeta('lb_user')) ?? '';
   }
 }
 window.addEventListener('hashchange', route);
 
-for (const form of document.querySelectorAll('.lastfm-form')) {
+for (const form of document.querySelectorAll('.user-form')) {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const first = !(await isConfigured());
-    await setMeta('lastfm_user', form.user.value.trim());
-    await setMeta('lastfm_key', form.key.value.trim());
+    await setMeta('lb_user', form.user.value.trim());
     navigator.storage?.persist?.();
     synced = false;
     location.hash = first ? 'setup' : 'dashboard';
@@ -107,15 +103,14 @@ async function runSync() {
 }
 
 function syncErrorText(err) {
-  if (err.code === 10 || err.code === 26) return 'Der Last.fm-API-Key ist ungültig.';
-  if (err.code === 6) return 'Last.fm-Benutzer nicht gefunden.';
-  if (err.code) return 'Last.fm-Fehler: ' + err.message;
-  return 'Keine Verbindung zu Last.fm.';
+  if (err.status === 404) return 'ListenBrainz-Benutzer nicht gefunden.';
+  if (err.status) return 'ListenBrainz-Fehler: ' + err.message;
+  return 'Keine Verbindung zu ListenBrainz.';
 }
 
 async function renderStatus() {
-  const last = await lastOf('lastfm');
-  $('last-song').textContent = last ? `Letzter Song von Last.fm: ${fmtDate(last)}` : 'Noch keine Songs von Last.fm.';
+  const last = await lastOf('listenbrainz');
+  $('last-song').textContent = last ? `Letzter Song von ListenBrainz: ${fmtDate(last)}` : 'Noch keine Songs von ListenBrainz.';
   $('stale').hidden = !!last && Date.now() - last < STALE_MS;
 }
 

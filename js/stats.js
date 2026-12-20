@@ -2,8 +2,8 @@
 import { localDay, localHour } from './time.js';
 import { norm } from './parse.js';
 
-// Export plays count from 30 seconds, Last.fm plays always.
-export const counts = (p) => p.source === 'lastfm' || p.ms_played >= 30000;
+// Export plays count from 30 seconds, ListenBrainz plays always.
+export const counts = (p) => p.source === 'listenbrainz' || p.ms_played >= 30000;
 
 export function summarize(plays) {
   let ms = 0, count = 0;

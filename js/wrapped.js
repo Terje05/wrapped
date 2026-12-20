@@ -78,7 +78,7 @@ async function buildSlides(year, r, plays, running) {
          <div><h3>Top-Songs</h3><ol>${songs.map((s) => `<li>${e(s.track)}</li>`).join('')}</ol></div>
        </div>
        <p class="final-facts">${fmtNum(total.artists)} Künstler · ${fmtNum(total.songs)} Songs · ${fmtNum(streak.length)} Tage Serie</p>
-       <p class="final-credit">Daten: Spotify &amp; Last.fm</p>
+       <p class="final-credit">Daten: Spotify &amp; ListenBrainz</p>
      </div></section>`
   );
   return slides;

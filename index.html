@@ -26,14 +26,11 @@
 
     <!-- First start -->
     <section id="view-setup" hidden>
-      <div id="setup-lastfm" class="card">
-        <h2>Last.fm verbinden</h2>
-        <form class="lastfm-form">
-          <label>Last.fm-Benutzername
+      <div id="setup-user" class="card">
+        <h2>ListenBrainz verbinden</h2>
+        <form class="user-form">
+          <label>ListenBrainz-Benutzername
             <input name="user" required autocomplete="username" autocapitalize="off" spellcheck="false">
-          </label>
-          <label>Last.fm-API-Key
-            <input name="key" required autocomplete="off" autocapitalize="off" spellcheck="false">
           </label>
           <button class="button" type="submit">Speichern</button>
         </form>
@@ -54,8 +51,8 @@
       <div class="card status">
         <p id="last-song" class="muted"></p>
         <p id="stale" class="warning" hidden>
-          Seit über 3 Tagen kam nichts Neues von Last.fm.
-          <a href="https://www.last.fm/settings/applications" target="_blank" rel="noopener">Last.fm-Verbindung zu Spotify prüfen</a>
+          Seit über 3 Tagen kam nichts Neues von ListenBrainz.
+          <a href="https://listenbrainz.org/settings/music-services/details/" target="_blank" rel="noopener">ListenBrainz-Verbindung zu Spotify prüfen</a>
         </p>
         <div class="row">
           <button id="refresh" class="button small">Aktualisieren</button>
@@ -107,13 +104,10 @@
     <!-- Settings -->
     <section id="view-settings" hidden>
       <div class="card">
-        <h2>Last.fm</h2>
-        <form class="lastfm-form">
-          <label>Last.fm-Benutzername
+        <h2>ListenBrainz</h2>
+        <form class="user-form">
+          <label>ListenBrainz-Benutzername
             <input name="user" required autocomplete="username" autocapitalize="off" spellcheck="false">
-          </label>
-          <label>Last.fm-API-Key
-            <input name="key" required autocomplete="off" autocapitalize="off" spellcheck="false">
           </label>
           <button class="button" type="submit">Speichern</button>
         </form>
@@ -139,7 +133,7 @@
       </div>
       <div class="card">
         <h2>Alle Daten löschen</h2>
-        <p>Löscht alle Songs, die Last.fm-Daten und Einstellungen in diesem Browser.</p>
+        <p>Löscht alle Songs, die ListenBrainz-Daten und Einstellungen in diesem Browser.</p>
         <button id="delete-all" class="button danger">Alle Daten löschen</button>
       </div>
     </section>
@@ -148,7 +142,7 @@
     <div id="view-wrapped" hidden></div>
 
     <footer class="muted">
-      <a href="https://www.last.fm" target="_blank" rel="noopener">Daten von Last.fm</a>
+      <a href="https://listenbrainz.org" target="_blank" rel="noopener">Daten von ListenBrainz</a>
     </footer>
   </main>
 </body>

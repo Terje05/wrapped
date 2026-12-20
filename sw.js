@@ -1,6 +1,6 @@
 // Caches the app files so the app also starts offline.
 // Strategy: answer from the cache, refresh it in the background (new version on the next start).
-// Requests to Last.fm (other origin) are not touched.
+// Requests to ListenBrainz (other origin) are not touched.
 const CACHE = 'wrapped';
 const FILES = [
   './',
@@ -12,7 +12,7 @@ const FILES = [
   'js/db.js',
   'js/format.js',
   'js/import.js',
-  'js/lastfm.js',
+  'js/listenbrainz.js',
   'js/parse.js',
   'js/settings.js',
   'js/stats.js',

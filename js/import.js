@@ -26,9 +26,9 @@ export async function importFiles(files) {
     await db.plays.bulkPut(plan.plays);
     await setMeta('export_from', plan.exportFrom);
     await setMeta('export_to', plan.exportTo);
-    await deleteRange('lastfm', plan.exportFrom, plan.exportTo);
+    await deleteRange('listenbrainz', plan.exportFrom, plan.exportTo);
 
-    // Duration estimate for Last.fm: longest ms_played of the same song in the export.
+    // Duration estimate for ListenBrainz: longest ms_played of the same song in the export.
     const longest = new Map();
     for (const p of plays) if (p.ms_played > (longest.get(p.track_key) ?? 0)) longest.set(p.track_key, p.ms_played);
     const keys = [...longest.keys()];

@@ -6,39 +6,32 @@ Die App merkt sich, was du auf Spotify hörst, und zeigt dir Hörzeit, Lieblings
 
 **Link zur App:** https://terje05.github.io/wrapped/
 
-So funktioniert es: Last.fm schreibt im Hintergrund mit, welche Songs du auf Spotify hörst – auch wenn dein Handy aus ist. Die App holt sich diese Liste beim Öffnen. Deine ältere Hör-Geschichte bekommst du einmalig direkt von Spotify.
+So funktioniert es: Der kostenlose Dienst ListenBrainz schreibt im Hintergrund mit, welche Songs du auf Spotify hörst – auch wenn dein Handy aus ist. Die App holt sich diese Liste beim Öffnen. Deine ältere Hör-Geschichte bekommst du einmalig direkt von Spotify.
 
 ---
 
-## Einrichtung (einmalig, ca. 15 Minuten)
+## Einrichtung (einmalig, ca. 10 Minuten)
 
-### 1. Last.fm-Konto anlegen und mit Spotify verbinden
+### 1. ListenBrainz-Konto anlegen und mit Spotify verbinden
 
-1. Gehe auf [last.fm/join](https://www.last.fm/join) und lege ein kostenloses Konto an.
-2. Öffne [last.fm/settings/applications](https://www.last.fm/settings/applications).
-3. Tippe bei **„Spotify Scrobbling“** auf **„Verbinden“** und melde dich mit deinem Spotify-Konto an.
+1. Öffne [listenbrainz.org](https://listenbrainz.org) und tippe auf **„Sign in“**.
+2. ListenBrainz nutzt ein Konto von **MusicBrainz** (gehört zum selben gemeinnützigen Projekt). Wenn du noch keins hast, tippe auf **„Create account“** bzw. **„Account erstellen“** und leg eins an. Merk dir deinen **Benutzernamen**.
+3. Melde dich danach bei ListenBrainz an und bestätige, dass ListenBrainz dein MusicBrainz-Konto nutzen darf.
+4. Öffne [listenbrainz.org/settings/music-services/details](https://listenbrainz.org/settings/music-services/details/).
+5. Wähle bei **Spotify** die Option, die das Mithören erlaubt (z. B. **„Record listening“**), und melde dich mit deinem Spotify-Konto an.
 
-Ab jetzt schreibt Last.fm jeden Song mit, den du auf Spotify hörst.
+Ab jetzt schreibt ListenBrainz die Songs mit, die du auf Spotify hörst. Zur Kontrolle: Hör ein paar Songs und schau nach einer Weile auf deinem ListenBrainz-Profil nach, ob sie dort auftauchen.
 
-### 2. Einen „API-Key“ bei Last.fm holen
-
-Das ist eine Art Passwort, mit dem die App deine Songliste bei Last.fm abrufen darf.
-
-1. Öffne [last.fm/api/account/create](https://www.last.fm/api/account/create) (du musst bei Last.fm angemeldet sein).
-2. Bei **„Application name“** trägst du `Wrapped` ein. Die anderen Felder kannst du leer lassen.
-3. Tippe auf **„Submit“**.
-4. Du siehst jetzt einen **„API key“** – eine lange Reihe aus Buchstaben und Zahlen. Kopiere ihn oder lass die Seite offen, du brauchst ihn gleich.
-
-### 3. Deine alte Hör-Geschichte bei Spotify anfordern
+### 2. Deine alte Hör-Geschichte bei Spotify anfordern
 
 1. Öffne [spotify.com/account/privacy](https://www.spotify.com/account/privacy/) und melde dich an.
 2. Scrolle nach unten zu **„Daten herunterladen“**.
 3. Setze den Haken bei **„Extended streaming history“** (erweiterter Streamingverlauf) und tippe auf **„Daten anfordern“**.
 4. Bestätige die E-Mail, die Spotify dir schickt.
 
-Spotify braucht dafür **bis zu 30 Tage**. Du bekommst eine E-Mail, wenn deine Daten fertig sind. Bis dahin kannst du die App schon benutzen – Schritt 4 geht auch ohne.
+Spotify braucht dafür **bis zu 30 Tage**. Du bekommst eine E-Mail, wenn deine Daten fertig sind. Bis dahin kannst du die App schon benutzen.
 
-### 4. Die App öffnen und einrichten
+### 3. Die App öffnen und einrichten
 
 1. Öffne den **Link zur App** (oben) im Browser deines Handys:
    - **iPhone:** in **Safari**
@@ -47,7 +40,7 @@ Spotify braucht dafür **bis zu 30 Tage**. Du bekommst eine E-Mail, wenn deine D
    - **iPhone:** unten auf das Teilen-Symbol (Quadrat mit Pfeil nach oben) → **„Zum Home-Bildschirm“** → **„Hinzufügen“**.
    - **Android:** oben rechts auf **⋮** → **„App installieren“** oder **„Zum Startbildschirm hinzufügen“**.
 3. Öffne die App ab jetzt immer über das neue Symbol auf deinem Homescreen.
-4. Trag deinen **Last.fm-Benutzernamen** und den **API-Key** aus Schritt 2 ein und tippe auf **„Speichern“**.
+4. Trag deinen **ListenBrainz-Benutzernamen** ein und tippe auf **„Speichern“**.
 5. Wenn deine Spotify-Daten schon da sind: Tippe auf **„Dateien auswählen“** (siehe unten). Sonst tippe auf **„Später importieren“**.
 
 #### Spotify-Daten in die App laden
@@ -61,33 +54,33 @@ Spotify braucht dafür **bis zu 30 Tage**. Du bekommst eine E-Mail, wenn deine D
 
 Fertig! Podcasts und Hörbücher werden automatisch übersprungen. Wenn du aus Versehen eine Datei doppelt auswählst, ist das kein Problem.
 
-### 5. Alle 6 Monate: Spotify bei Last.fm neu verbinden
+### 4. Wenn nichts Neues mehr ankommt: Spotify neu verbinden
 
-Spotify trennt die Verbindung zu Last.fm ungefähr alle 6 Monate. Dann kommen keine neuen Songs mehr an.
+Spotify trennt verbundene Dienste ab und zu (ungefähr alle 6 Monate). Dann kommen keine neuen Songs mehr an.
 
-Die App merkt das: Wenn seit über 3 Tagen nichts Neues kam, siehst du oben den Hinweis **„Last.fm-Verbindung zu Spotify prüfen“**. Dann:
+Die App merkt das: Wenn seit über 3 Tagen nichts Neues kam, siehst du oben den Hinweis **„ListenBrainz-Verbindung zu Spotify prüfen“**. Dann:
 
-1. Öffne [last.fm/settings/applications](https://www.last.fm/settings/applications).
-2. Trenne **„Spotify Scrobbling“** und verbinde es neu.
+1. Öffne [listenbrainz.org/settings/music-services/details](https://listenbrainz.org/settings/music-services/details/).
+2. Trenne Spotify und verbinde es neu.
 
-Die Songs, die in der Zwischenzeit gefehlt haben, holt Last.fm leider nicht nach.
+Songs, die in der Zwischenzeit gefehlt haben, werden leider nicht nachgeholt.
 
 ---
 
 ## Gut zu wissen
 
-- **Deine Daten bleiben auf deinem Handy.** Sie werden nirgendwo hochgeladen. Wenn du Safari bzw. Chrome „Website-Daten löschen“ lässt oder das Handy wechselst, sind sie weg.
+- **Deine Daten bleiben auf deinem Handy.** Die App lädt nichts hoch. Wenn du Safari bzw. Chrome „Website-Daten löschen“ lässt oder das Handy wechselst, sind sie weg.
 - **Mach ab und zu ein Backup:** Zahnrad → **„Backup speichern“**. Die Datei kannst du auf einem neuen Handy mit **„Backup einlesen“** wieder laden.
 - **Dein Wrapped:** Auf der Startseite unter „Dein Wrapped“ das Jahr antippen. Rechts tippen = weiter, links tippen = zurück, oder wischen. Die letzte Karte ist für einen Screenshot gedacht.
-- **Songs von Last.fm** haben keine genaue Hördauer. Die App schätzt sie anhand der Songlänge.
+- **Songs von ListenBrainz** haben keine genaue Hördauer. Die App rechnet mit der Songlänge.
+- **Deine Hör-Liste bei ListenBrainz ist öffentlich** – jeder, der deinen Benutzernamen kennt, kann sie dort ansehen. Deshalb braucht die App auch kein Passwort.
 - Die App funktioniert auch ohne Internet – dann siehst du einfach den letzten Stand.
-- Last.fm erlaubt die Nutzung seiner Schnittstelle laut seinen Bedingungen offiziell nur mit einem bezahlten Pro-Konto. Technisch funktioniert die App auch mit einem kostenlosen Konto.
 
 ---
 
 ## Für Entwickler
 
-Statische Web-App ohne Build-Schritt (HTML, CSS, JavaScript-Module), Daten in IndexedDB. Bibliotheken liegen in `lib/` (Dexie.js, Chart.js).
+Statische Web-App ohne Build-Schritt (HTML, CSS, JavaScript-Module), Daten in IndexedDB. Bibliotheken liegen in `lib/` (Dexie.js, Chart.js). Laufende Daten kommen über die öffentliche [ListenBrainz-API](https://listenbrainz.readthedocs.io/) (`GET /1/user/<name>/listens`, ohne Token).
 
 - Lokal starten: einen beliebigen statischen Webserver im Projektordner starten, z. B. `python -m http.server 8080`, und `http://localhost:8080` öffnen.
 - Tests: `node --test`

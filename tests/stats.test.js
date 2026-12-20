@@ -6,12 +6,12 @@ import { summarize, change, topArtists, topSongs, topAlbums, newArtists, longest
 const play = (at, ms, source = 'export', artist = 'A', track = 'T') =>
   makePlay({ played_at: Date.parse(at), track_name: track, artist_name: artist, ms_played: ms, source });
 
-test('30-second rule: export from 30 s, Last.fm always; listening time counts everything', () => {
+test('30-second rule: export from 30 s, ListenBrainz always; listening time counts everything', () => {
   const s = summarize([
     play('2026-01-01T10:00:00Z', 29999),
     play('2026-01-01T10:01:00Z', 30000),
     play('2026-01-01T10:02:00Z', 29999, 'export_simple'),
-    play('2026-01-01T10:03:00Z', 5000, 'lastfm', 'B', 'U'),
+    play('2026-01-01T10:03:00Z', 5000, 'listenbrainz', 'B', 'U'),
   ]);
   assert.equal(s.plays, 2);
   assert.equal(s.ms, 29999 + 30000 + 29999 + 5000);
