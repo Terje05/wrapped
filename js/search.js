@@ -1,6 +1,6 @@
 // Search over all songs and artists, and their detail pages (#song/<key>, #artist/<key>).
-import { library, badges, awardText, songHref, artistHref } from './library.js';
-import { award } from './stats.js';
+import { library, badges, awardText, awardIcon, songHref, artistHref } from './library.js';
+import { award, nextAward } from './stats.js';
 import { norm } from './parse.js';
 import { fmtNum, fmtDuration, fmtDay, itemHtml, weekText, escapeHtml as e } from './format.js';
 
@@ -36,14 +36,14 @@ export async function renderSong(key) {
   const s = lib.songs.get(key);
   if (!s) return notFound();
   const a = award(s.plays);
-  const next = !a ? ['Gold', 25] : a.kind === 'gold' ? ['Platin', 50] : [awardText({ kind: 'platinum', times: a.times + 1 }), (a.times + 1) * 50];
+  const next = nextAward(s.plays);
   const c = lib.chart.get(key);
   $('detail').innerHTML = `
     <div class="card">
       <h2 class="detail-title">${e(s.track)}</h2>
       <p><a href="${artistHref(s.artist_key)}">${e(s.artist)}</a></p>
       <p class="detail-award">${badges(lib, key)}
-        <span>${a ? `<b>${awardText(a)}</b><br>` : ''}<span class="muted">Noch ${fmtNum(next[1] - s.plays)} Streams bis ${next[0]}</span></span></p>
+        <span>${a ? `<b>${awardText(a)}</b><br>` : ''}<span class="muted">Noch ${fmtNum(next.plays - s.plays)} Streams bis ${awardText(next.award)}</span></span></p>
     </div>
     ${tiles([['Streams', fmtNum(s.plays)], ['Hörzeit', fmtDuration(s.ms)], ['Zum ersten Mal', fmtDay(s.first)], ['Zuletzt', fmtDay(s.last)]])}
     <div class="card">
@@ -94,8 +94,8 @@ export async function renderArtist(key) {
   const charted = songs.filter((s) => lib.chart.has(s.key)).sort((x, y) => lib.chart.get(x.key).first - lib.chart.get(y.key).first);
   const ones = charted.filter((s) => lib.chart.get(s.key).ones);
   const awards = songs.map((s) => award(s.plays)).filter(Boolean);
-  const platinum = awards.filter((w) => w.kind === 'platinum').length;
-  const gold = awards.length - platinum;
+  const kinds = (kind) => awards.filter((w) => w.kind === kind).length;
+  const [diamond, platinum, gold] = [kinds('diamond'), kinds('platinum'), kinds('gold')];
   const count = (n, one, many) => `${fmtNum(n)} ${n === 1 ? one : many}`;
 
   $('detail').innerHTML = `
@@ -108,8 +108,9 @@ export async function renderArtist(key) {
       <h2>Auszeichnungen</h2>
       <p class="award-summary">
         <span><span class="one">1</span> ${count(ones.length, 'Nummer-1-Hit', 'Nummer-1-Hits')}</span>
-        <span><i class="disc platinum"></i> ${count(platinum, 'Platin-Song', 'Platin-Songs')}</span>
-        <span><i class="disc gold"></i> ${count(gold, 'Gold-Song', 'Gold-Songs')}</span>
+        ${diamond ? `<span>${awardIcon('diamond')} ${count(diamond, 'Diamant-Song', 'Diamant-Songs')}</span>` : ''}
+        <span>${awardIcon('platinum')} ${count(platinum, 'Platin-Song', 'Platin-Songs')}</span>
+        <span>${awardIcon('gold')} ${count(gold, 'Gold-Song', 'Gold-Songs')}</span>
       </p>
       ${ones.length || awards.length
         ? `<ul class="top">${songs.filter((s) => award(s.plays) || lib.chart.get(s.key)?.ones).map((s) => itemHtml({ title: s.track, href: songHref(s.key), badges: badges(lib, s.key), side: fmtNum(s.plays) })).join('')}</ul>`

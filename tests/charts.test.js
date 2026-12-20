@@ -53,3 +53,41 @@ test('weekly charts keep the top 20', () => {
   assert.equal(week.entries.length, 20);
   assert.equal(week.entries[19].track, 'S19');
 });
+
+test('diamond from 500 streams, one more every 500; next award', async () => {
+  const { nextAward } = await import('../js/stats.js');
+  assert.deepEqual(award(450), { kind: 'platinum', times: 9 });
+  assert.deepEqual(award(500), { kind: 'diamond', times: 1 });
+  assert.deepEqual(award(999), { kind: 'diamond', times: 1 });
+  assert.deepEqual(award(1000), { kind: 'diamond', times: 2 });
+  assert.deepEqual(nextAward(10), { plays: 25, award: { kind: 'gold', times: 1 } });
+  assert.deepEqual(nextAward(25), { plays: 50, award: { kind: 'platinum', times: 1 } });
+  assert.deepEqual(nextAward(105), { plays: 150, award: { kind: 'platinum', times: 3 } });
+  assert.deepEqual(nextAward(460), { plays: 500, award: { kind: 'diamond', times: 1 } });
+  assert.deepEqual(nextAward(500), { plays: 1000, award: { kind: 'diamond', times: 2 } });
+});
+
+test('a week belongs to the month and year of its Thursday', async () => {
+  const { weekMonth, weekYear } = await import('../js/time.js');
+  assert.equal(weekMonth(monday('2026-11-30')), '2026-12'); // Thu 3.12.
+  assert.equal(weekMonth(monday('2026-10-26')), '2026-10'); // Thu 29.10.
+  assert.equal(weekYear(monday('2024-12-30')), '2025'); // Thu 2.1.2025
+});
+
+test('chart records: weeks at 1, weeks in charts, longest run, biggest jumps', async () => {
+  const { chartRecords } = await import('../js/stats.js');
+  const weeks = weeklyCharts([
+    // week 1: X 1, Y 2
+    ...times(5, '2026-03-02T10:00:00Z', 'X'), ...times(3, '2026-03-02T10:00:00Z', 'Y'),
+    // week 2: Y 1, X 2, Z new on 3
+    ...times(6, '2026-03-09T10:00:00Z', 'Y'), ...times(4, '2026-03-09T10:00:00Z', 'X'), ...times(1, '2026-03-09T10:00:00Z', 'Z'),
+    // week 3 has no plays; week 4: Z back on 1
+    ...times(2, '2026-03-23T10:00:00Z', 'Z'),
+  ]);
+  const r = chartRecords(weeks);
+  assert.deepEqual(r.ones.map((s) => [s.track, s.ones]), [['X', 1], ['Y', 1], ['Z', 1]]);
+  assert.deepEqual(r.weeks.map((s) => [s.track, s.weeks]), [['X', 2], ['Y', 2], ['Z', 2]]);
+  assert.deepEqual(r.runs.map((s) => [s.track, s.longest.length]), [['X', 2], ['Y', 2], ['Z', 1]]);
+  // first week left out (everything is new there); then Z re on 1 (+20), Z new on 3 (+18), Y 2 -> 1 (+1)
+  assert.deepEqual(r.jumps.map((j) => [j.track, j.prev, j.rank, j.size]), [['Z', 're', 1, 20], ['Z', 'new', 3, 18], ['Y', 2, 1, 1]]);
+});

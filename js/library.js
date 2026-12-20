@@ -44,7 +44,10 @@ async function load() {
   };
 }
 
-export const awardText = (a) => (a.kind === 'gold' ? 'Gold' : `${a.times > 1 ? a.times + '× ' : ''}Platin`);
+const AWARD_NAMES = { gold: 'Gold', platinum: 'Platin', diamond: 'Diamant' };
+export const awardText = (a) => `${a.times > 1 ? a.times + '× ' : ''}${AWARD_NAMES[a.kind]}`;
+// Record icon: a disc for gold and platinum, a gem for diamond.
+export const awardIcon = (kind) => (kind === 'diamond' ? '<i class="gem"></i>' : `<i class="disc ${kind}"></i>`);
 
 // Icons of a song: "1" if it was number one of a finished week, record award by streams of all time.
 export function badges(lib, key) {
@@ -54,7 +57,7 @@ export function badges(lib, key) {
   const one = lib.chart.get(key)?.ones;
   return (
     (one ? '<span class="one" title="Platz 1 der Wochencharts">1</span>' : '') +
-    (a ? `<span class="award" title="${awardText(a)}"><i class="disc ${a.kind}"></i>${a.times > 1 ? a.times + '×' : ''}</span>` : '')
+    (a ? `<span class="award" title="${awardText(a)}">${awardIcon(a.kind)}${a.times > 1 ? a.times + '×' : ''}</span>` : '')
   );
 }
 

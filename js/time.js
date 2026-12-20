@@ -72,3 +72,7 @@ export function periodRange(kind, now = Date.now()) {
     prevTo: fromLocal(Math.min(prevStart + (local - start), start)),
   };
 }
+
+// Month ("2026-11") and year ("2026") a week belongs to: those of its Thursday, as with calendar weeks.
+export const weekMonth = (monday) => new Date((monday + 3) * DAY).toISOString().slice(0, 7);
+export const weekYear = (monday) => weekMonth(monday).slice(0, 4);

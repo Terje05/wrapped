@@ -158,10 +158,24 @@ select { margin: 0 0 16px; }
     repeating-radial-gradient(circle, var(--c1) 0 1px, var(--c2) 1.5px 2.5px);
   box-shadow: 0 0 0 1px var(--c2);
 }
+.gem {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  margin: 2px 3px;
+  border-radius: 2px;
+  transform: rotate(45deg);
+  background: linear-gradient(135deg, #ffffff 0%, #c9f4ff 30%, #4fc3f7 65%, #e6fbff 100%);
+  box-shadow: 0 0 0 1px #81d4fa, 0 0 6px rgba(129, 212, 250, 0.8);
+}
 .disc.gold { --c1: #f6cf57; --c2: #b8860b; }
 .disc.platinum { --c1: #eef2f5; --c2: #8e99a3; }
 
 /* Charts */
+.tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+.tabs a { flex: 1; text-align: center; padding: 6px 0; border-radius: 8px; background: #2a2a2a; color: var(--text); text-decoration: none; font-size: 0.9rem; font-weight: 600; }
+.tabs a.active { background: var(--text); color: #000; }
+.records-title { margin-top: 20px; }
 .week-nav { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
 .week-nav select { margin: 0; flex: 1; }
 .week-nav .button { flex: none; width: 44px; padding: 6px 0; text-align: center; text-decoration: none; font-size: 1.1rem; }

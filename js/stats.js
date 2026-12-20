@@ -86,8 +86,10 @@ export function msPerHour(plays) {
 }
 
 // Record award for a song's streams of all time: gold from 25, platinum from 50,
-// then one more platinum every 50 streams (100 = 2× platinum).
+// then one more platinum every 50 streams (100 = 2× platinum); diamond from 500,
+// then one more diamond every 500 streams (1,000 = 2× diamond).
 export function award(plays) {
+  if (plays >= 500) return { kind: 'diamond', times: Math.floor(plays / 500) };
   if (plays >= 50) return { kind: 'platinum', times: Math.floor(plays / 50) };
   if (plays >= 25) return { kind: 'gold', times: 1 };
   return null;
@@ -121,4 +123,41 @@ export function weeklyCharts(plays) {
       return { ...song, rank, prev, peak: now.peak, weeks: now.weeks };
     }),
   }));
+}
+
+// The next award and the streams it needs: { plays, award }.
+export function nextAward(plays) {
+  const t = plays < 25 ? 25 : plays < 50 ? 50 : plays < 500 ? (Math.floor(plays / 50) + 1) * 50 : (Math.floor(plays / 500) + 1) * 500;
+  return { plays: t, award: award(t) };
+}
+
+// Chart records over weeks (oldest first, as from weeklyCharts), the best n of each:
+// ones (weeks at number 1), weeks (weeks in the charts), runs (longest run of consecutive weeks,
+// { length, from, to }) and jumps (places gained in one week; coming from outside counts as
+// place 21, so "NEU auf 1" gains 20; not in the first week, where every song is new).
+export function chartRecords(weeks, n = 5) {
+  const songs = new Map();
+  const jumps = [];
+  for (const w of weeks) {
+    for (const e of w.entries) {
+      let s = songs.get(e.key);
+      if (!s) songs.set(e.key, (s = { key: e.key, track: e.track, artist: e.artist, ones: 0, weeks: 0, run: 0, start: 0, last: null, longest: { length: 0 } }));
+      s.weeks++;
+      if (e.rank === 1) s.ones++;
+      if (s.last === w.start - 7) s.run++;
+      else [s.run, s.start] = [1, w.start];
+      s.last = w.start;
+      if (s.run > s.longest.length) s.longest = { length: s.run, from: s.start, to: w.start };
+      const size = (typeof e.prev === 'number' ? e.prev : CHART_SIZE + 1) - e.rank;
+      if (size > 0 && w !== weeks[0]) jumps.push({ key: e.key, track: e.track, artist: e.artist, prev: e.prev, rank: e.rank, size, week: w.start });
+    }
+  }
+  const list = [...songs.values()];
+  const best = (value) => list.filter((s) => value(s) > 0).sort((a, b) => value(b) - value(a)).slice(0, n);
+  return {
+    ones: best((s) => s.ones),
+    weeks: best((s) => s.weeks),
+    runs: best((s) => s.longest.length),
+    jumps: jumps.sort((a, b) => b.size - a.size || a.week - b.week).slice(0, n),
+  };
 }

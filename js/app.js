@@ -15,7 +15,7 @@ const VIEWS = ['setup', 'dashboard', 'charts', 'search', 'detail', 'settings'];
 
 const isConfigured = async () => !!(await getMeta('lb_user'));
 
-// Views: #dashboard (default), #charts[/<day>], #search, #song/<key>, #artist/<key>, #wrapped/<year>,
+// Views: #dashboard (default), #charts[/…] (see charts.js), #search, #song/<key>, #artist/<key>, #wrapped/<year>,
 // #settings, #setup (first start).
 let synced = false;
 async function route() {
@@ -38,7 +38,7 @@ async function route() {
   $('nav').hidden = !configured || view === 'settings';
   for (const a of $('nav').querySelectorAll('a')) a.classList.toggle('active', a.dataset.view === view);
   if (view !== 'setup' && view !== 'settings') scrollTo(0, 0);
-  if (view === 'charts') renderCharts(arg ? Number(arg) : null);
+  if (view === 'charts') renderCharts(arg);
   if (view === 'search') renderSearch();
   if (view === 'detail') (name === 'song' ? renderSong : renderArtist)(arg);
   $('setup-user').hidden = configured;
