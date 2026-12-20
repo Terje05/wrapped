@@ -74,9 +74,14 @@ if (test) {
 
 const token = process.env.LB_TOKEN;
 if (!token) fail('Kein Token: zuerst $env:LB_TOKEN = "<dein Token>" ausführen (Token unter https://listenbrainz.org/settings/).');
-const headers = { Authorization: 'Token ' + token, 'Content-Type': 'application/json' };
+// Without a client name, ListenBrainz answers with a browser check instead of data.
+const headers = {
+  Authorization: 'Token ' + token.trim().replace(/^"|"$/g, ''),
+  'Content-Type': 'application/json',
+  'User-Agent': 'Wrapped-Import/1.0 ( https://github.com/Terje05/wrapped )',
+};
 
-const check = await (await fetch(API + 'validate-token', { headers })).json();
+const check = await (await fetch(API + 'validate-token', { headers })).json().catch(() => fail('ListenBrainz antwortet gerade nicht wie erwartet. Bitte später erneut versuchen.'));
 if (!check.valid) fail('Der Token ist ungültig.');
 const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
 const answer = await rl.question(`Zum ListenBrainz-Konto "${check.user_name}" hochladen? Sie sind dort öffentlich sichtbar. (j/n) `);
