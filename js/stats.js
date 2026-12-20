@@ -1,6 +1,6 @@
 // Pure statistics on arrays of plays: also used by the Node tests.
 import { localDay, localHour } from './time.js';
-import { norm } from './parse.js';
+import { norm, cleanTitle } from './parse.js';
 
 // Export plays count from 30 seconds, ListenBrainz plays always.
 export const counts = (p) => p.source === 'listenbrainz' || p.ms_played >= 30000;
@@ -38,7 +38,7 @@ function top(plays, n, keyOf, make) {
 
 export const topArtists = (plays, n = 10) => top(plays, n, (p) => p.artist_key, (p) => ({ artist: p.artist_name }));
 export const topSongs = (plays, n = 10) =>
-  top(plays, n, (p) => p.track_key, (p) => ({ track: p.track_name, artist: p.artist_name }));
+  top(plays, n, (p) => p.track_key, (p) => ({ track: cleanTitle(p.track_name), artist: p.artist_name }));
 // Plays without album name (simple export) are ignored.
 export const topAlbums = (plays, n = 10) =>
   top(

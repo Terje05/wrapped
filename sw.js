@@ -1,7 +1,8 @@
 // Caches the app files so the app also starts offline.
-// Strategy: answer from the cache, refresh it in the background (new version on the next start).
-// Requests to ListenBrainz (other origin) are not touched.
-const CACHE = 'wrapped';
+// Each release has its own cache: a page always gets all files of one version, never a mix.
+// A new version is loaded completely in the background and takes over when the app asks for it
+// (see app.js) or after the app was closed. Requests to ListenBrainz (other origin) are not touched.
+const CACHE = 'wrapped-2026-12-20-2'; // change on every release
 const FILES = [
   './',
   'index.html',
@@ -27,26 +28,21 @@ const FILES = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)));
-  self.skipWaiting();
+  // cache: 'reload' bypasses the browser's HTTP cache, so the new version is really fetched.
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))));
 });
 
-self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
+self.addEventListener('message', (event) => {
+  if (event.data === 'skipWaiting') self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))));
+});
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== location.origin) return;
   const key = url.origin + url.pathname; // ignore ?query and #hash
-  event.respondWith(
-    caches.open(CACHE).then(async (cache) => {
-      const cached = await cache.match(key);
-      const network = fetch(event.request).then((res) => {
-        if (res.ok) cache.put(key, res.clone());
-        return res;
-      });
-      if (!cached) return network;
-      event.waitUntil(network.catch(() => {}));
-      return cached;
-    })
-  );
+  event.respondWith(caches.open(CACHE).then(async (cache) => (await cache.match(key)) ?? fetch(event.request)));
 });

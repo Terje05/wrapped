@@ -1,7 +1,21 @@
 // Pure functions, no browser APIs: also used by the Node tests.
 
 export const norm = (s) => s.trim().toLowerCase();
-export const trackKey = (artist, track) => norm(artist) + '\u001f' + norm(track);
+
+// Version suffixes of the same recording, e.g. "FDO - Bonus", "Song (Remastered 2011)", "Song - Deluxe Edition".
+// Remixes, live and sped-up versions stay separate songs.
+const VERSION_SUFFIX =
+  /\s*(?:\s-\s|\(|\[)\s*(?:bonus(?: track)?|(?:\d{4} )?remaster(?:ed)?(?: \d{4})?(?: version)?|deluxe(?: edition| version)?|album version)\s*[)\]]?\s*$/i;
+
+export function cleanTitle(title) {
+  let t = title.trim();
+  while (VERSION_SUFFIX.test(t)) t = t.replace(VERSION_SUFFIX, '');
+  return t || title.trim();
+}
+
+export const trackKey = (artist, track) => norm(artist) + '\u001f' + norm(cleanTitle(track));
+// Increase when trackKey changes: stored plays are then rebuilt once (db.js, migrateKeys).
+export const KEY_VERSION = 2;
 
 // source: 'export' (extended export), 'export_simple' (simple export) or 'listenbrainz'
 export function makePlay({ played_at, track_name, artist_name, album_name = '', ms_played, source, is_estimated = false }) {

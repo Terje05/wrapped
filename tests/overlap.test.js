@@ -68,3 +68,13 @@ test('ListenBrainz listen is parsed with track length', () => {
   assert.equal(parseListen({ listened_at: 1767225600, track_metadata: { artist_name: 'A', track_name: 'T' } }).duration_ms, 0);
   assert.equal(parseListen({ listened_at: 1767225600, track_metadata: { track_name: 'T' } }), null);
 });
+
+test('version suffixes are removed, other suffixes kept', async () => {
+  const { cleanTitle } = await import('../js/parse.js');
+  const cases = {
+    'FDO - Bonus': 'FDO', 'Song [Bonus Track]': 'Song', 'Song (Remastered 2011)': 'Song', 'Song - 2011 Remaster': 'Song',
+    'Song - Deluxe Edition': 'Song', 'Song - Album Version': 'Song', 'Song - Bonus - Remastered 2009': 'Song',
+    'Song - Remix': 'Song - Remix', 'Song - Live': 'Song - Live', 'Song (Sped Up)': 'Song (Sped Up)', 'Bonus': 'Bonus',
+  };
+  for (const [input, expected] of Object.entries(cases)) assert.equal(cleanTitle(input), expected, input);
+});

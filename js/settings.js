@@ -1,5 +1,5 @@
 import { db } from './db.js';
-import { makePlay } from './parse.js';
+import { makePlay, KEY_VERSION } from './parse.js';
 
 // Compact backup: plays as arrays; derived fields (uid, keys) are rebuilt on restore.
 export async function saveBackup() {
@@ -45,6 +45,7 @@ export async function loadBackup(file) {
       backup.durations.map(([, ms, source]) => ({ ms, source })),
       backup.durations.map(([key]) => key)
     );
+    await db.meta.put(KEY_VERSION, 'key_version'); // plays were just rebuilt with the current keys
   });
   navigator.storage?.persist?.();
   return plays.length;

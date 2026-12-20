@@ -84,3 +84,14 @@ test('new artists are those not heard before', () => {
   const plays = [play('2026-01-01T10:00:00Z', 60000, 'export', 'Old'), play('2026-01-01T11:00:00Z', 60000, 'export', 'New')];
   assert.deepEqual(newArtists(plays, new Set(['old'])).map((a) => a.artist), ['New']);
 });
+
+test('versions of the same recording count as one song', () => {
+  const plays = [
+    play('2026-01-01T10:00:00Z', 60000, 'export', 'Pooh Shiesty', 'FDO'),
+    play('2026-01-01T11:00:00Z', 60000, 'export', 'Pooh Shiesty', 'FDO - Bonus'),
+    play('2026-01-01T12:00:00Z', 60000, 'export', 'Pooh Shiesty', 'FDO - Remix'),
+  ];
+  const songs = topSongs(plays);
+  assert.deepEqual(songs.map((s) => [s.track, s.plays]), [['FDO', 2], ['FDO - Remix', 1]]);
+  assert.equal(summarize(plays).songs, 2);
+});

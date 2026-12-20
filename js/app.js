@@ -1,4 +1,4 @@
-import { getMeta, setMeta, lastOf } from './db.js';
+import { getMeta, setMeta, lastOf, migrateKeys } from './db.js';
 import { importFiles } from './import.js';
 import { sync } from './listenbrainz.js';
 import { renderDashboard, fillYears, invalidate } from './dashboard.js';
@@ -144,5 +144,15 @@ $('delete-all').addEventListener('click', async () => {
   location.reload();
 });
 
-route();
-navigator.serviceWorker?.register('sw.js');
+// Updates: the service worker loads a new version completely in the background. If one is ready
+// at start, switch to it and reload once, so the app never runs with a mix of old and new files.
+const sw = navigator.serviceWorker;
+const registration = await sw?.getRegistration().catch(() => null);
+if (registration?.waiting && sw.controller) {
+  sw.addEventListener('controllerchange', () => location.reload());
+  registration.waiting.postMessage('skipWaiting');
+} else {
+  await migrateKeys();
+  route();
+  sw?.register('sw.js').catch(() => {});
+}

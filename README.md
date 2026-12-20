@@ -85,3 +85,5 @@ Statische Web-App ohne Build-Schritt (HTML, CSS, JavaScript-Module), Daten in In
 - Lokal starten: einen beliebigen statischen Webserver im Projektordner starten, z. B. `python -m http.server 8080`, und `http://localhost:8080` öffnen.
 - Tests: `node --test`
 - Veröffentlichung: GitHub Pages (Branch `main`, Ordner `/`).
+- Bei jeder Veröffentlichung `CACHE` in `sw.js` ändern, sonst bekommen installierte Apps die neue Version nicht.
+- Wenn sich die Bildung von `trackKey` ändert, `KEY_VERSION` in `js/parse.js` erhöhen: gespeicherte Plays werden dann beim nächsten Start einmal neu aufgebaut.
