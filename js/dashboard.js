@@ -1,8 +1,8 @@
 import { db } from './db.js';
-import { periodRange, toLocal, DAY } from './time.js';
+import { periodRange, toLocal, dayStart, DAY } from './time.js';
 import { summarize, change, topArtists, topSongs, msPerDay, msPerHour } from './stats.js';
 import { fmtNum, fmtDuration, itemHtml } from './format.js';
-import { library, badges, songHref, artistHref } from './library.js';
+import { library, badges, songHref, artistHref, awardSummary, eventItems } from './library.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -50,6 +50,7 @@ export async function renderDashboard() {
     topSongs(plays).map((t) => ({ title: t.track, sub: t.artist, href: songHref(t.key), badges: badges(lib, t.key), side: fmtNum(t.plays) }))
   );
 
+  renderHallCard(lib);
   renderDays(plays, plays.length ? Math.max(r.from, plays[0].played_at) : r.from, r.to - 1);
   bar('chart-hours', [...Array(24).keys()].map((h) => `${h}`), msPerHour(plays).map((ms) => ms / 60e3), 'Min.');
 }
@@ -114,4 +115,15 @@ function bar(id, labels, data, unit) {
   chart.data.labels = labels;
   chart.data.datasets[0].data = data;
   chart.update();
+}
+
+// Hall of fame card: awards of all time, and the songs that got a new award this week.
+function renderHallCard(lib) {
+  $('hall-summary').innerHTML = awardSummary(lib.songs.values());
+  const fresh = lib.events.filter((e) => e.at >= dayStart(lib.current)).reverse();
+  const last = lib.events.at(-1);
+  $('hall-new-title').textContent = fresh.length
+    ? 'Diese Woche neu ausgezeichnet:'
+    : last ? 'Diese Woche noch keine neue Auszeichnung. Zuletzt:' : 'Noch kein Song ausgezeichnet.';
+  $('hall-new').innerHTML = eventItems(fresh.length ? fresh : last ? [last] : []);
 }

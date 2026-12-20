@@ -161,3 +161,20 @@ export function chartRecords(weeks, n = 5) {
     jumps: jumps.sort((a, b) => b.size - a.size || a.week - b.week).slice(0, n),
   };
 }
+
+// When each song reached each award: [{ key, track, artist, award, at }], oldest first
+// (at = time of the play that reached it; plays sorted by time, counted plays only).
+export function awardEvents(plays) {
+  const streams = new Map();
+  const events = [];
+  for (const p of plays) {
+    if (!counts(p)) continue;
+    const n = (streams.get(p.track_key) ?? 0) + 1;
+    streams.set(p.track_key, n);
+    const a = award(n), before = award(n - 1);
+    if (a && (a.kind !== before?.kind || a.times !== before.times)) {
+      events.push({ key: p.track_key, track: cleanTitle(p.track_name), artist: p.artist_name, award: a, at: p.played_at });
+    }
+  }
+  return events;
+}

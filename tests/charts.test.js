@@ -91,3 +91,15 @@ test('chart records: weeks at 1, weeks in charts, longest run, biggest jumps', a
   // first week left out (everything is new there); then Z re on 1 (+20), Z new on 3 (+18), Y 2 -> 1 (+1)
   assert.deepEqual(r.jumps.map((j) => [j.track, j.prev, j.rank, j.size]), [['Z', 're', 1, 20], ['Z', 'new', 3, 18], ['Y', 2, 1, 1]]);
 });
+
+test('award events: when a song reached gold, platinum, 2× platinum', async () => {
+  const { awardEvents } = await import('../js/stats.js');
+  const plays = Array.from({ length: 100 }, (_, i) => play(new Date(Date.UTC(2026, 0, 1) + i * 3600e3).toISOString(), 'X'));
+  plays.splice(10, 0, play('2026-01-01T10:30:00Z', 'X', 5000)); // under 30 s: not counted
+  const events = awardEvents(plays);
+  assert.deepEqual(events.map((e) => [e.track, e.award.kind, e.award.times, new Date(e.at).toISOString()]), [
+    ['X', 'gold', 1, '2026-01-02T00:00:00.000Z'], // 25th counted play
+    ['X', 'platinum', 1, '2026-01-03T01:00:00.000Z'], // 50th
+    ['X', 'platinum', 2, '2026-01-05T03:00:00.000Z'], // 100th
+  ]);
+});

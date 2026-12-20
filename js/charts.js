@@ -3,9 +3,9 @@
 // #charts/monat[/2026-11]              top 100 of a month
 // #charts/jahr[/2026]                  top 100 of a year
 // #charts/rekorde                      chart records
-import { library, badges, songHref } from './library.js';
+import { library, badges, songHref, eventItems } from './library.js';
 import { topSongs, chartRecords } from './stats.js';
-import { DAY, fromLocal, weekMonth, weekYear } from './time.js';
+import { DAY, dayStart, fromLocal, weekMonth, weekYear } from './time.js';
 import { fmtNum, itemHtml, weekText } from './format.js';
 
 const $ = (id) => document.getElementById(id);
@@ -53,6 +53,7 @@ function week(lib, start) {
   let i = weeks.findIndex((w) => w.start === start);
   if (i < 0) i = weeks.length - 1;
   const w = weeks[i];
+  const fresh = lib.events.filter((e) => e.at >= dayStart(w.start) && e.at < dayStart(w.start + 7));
   return `${picker(weeks.map((x) => ['charts/' + x.start, weekText(x.start)]), i)}
     <p class="muted">${dayText(w.start, { day: '2-digit', month: '2-digit' })}–${dayText(w.start + 6, { day: '2-digit', month: '2-digit', year: 'numeric' })}${
       w.start === lib.current ? ' · <span class="warning">läuft noch</span>' : ''}</p>
@@ -69,7 +70,8 @@ function week(lib, start) {
           cover: false,
         })
       )
-      .join('')}</ol>`;
+      .join('')}</ol>
+    ${fresh.length ? `<h2 class="records-title">Neu ausgezeichnet in dieser Woche</h2><ul class="top">${eventItems(fresh)}</ul>` : ''}`;
 }
 
 // Top 100 of a month or year, with each song's best weekly position in that time

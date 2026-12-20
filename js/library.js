@@ -1,7 +1,8 @@
 // All plays with derived data (songs, artists, weekly charts), loaded once and kept until the data changes.
 import { db } from './db.js';
-import { topSongs, topArtists, weeklyCharts, award } from './stats.js';
+import { topSongs, topArtists, weeklyCharts, award, awardEvents } from './stats.js';
 import { localDay, weekday } from './time.js';
+import { fmtNum, fmtDay, itemHtml } from './format.js';
 
 let cache = null;
 export const invalidate = () => (cache = null);
@@ -41,6 +42,7 @@ async function load() {
     finished,
     current,
     chart,
+    events: awardEvents(plays), // when songs reached their awards, oldest first
   };
 }
 
@@ -63,3 +65,31 @@ export function badges(lib, key) {
 
 export const songHref = (key) => '#song/' + encodeURIComponent(key);
 export const artistHref = (key) => '#artist/' + encodeURIComponent(key);
+
+// "1 Diamant · 12 Platin · 30 Gold": songs by their current award (diamond only if there is one).
+export function awardSummary(songs) {
+  const n = { diamond: 0, platinum: 0, gold: 0 };
+  for (const s of songs) {
+    const a = award(s.plays);
+    if (a) n[a.kind]++;
+  }
+  return ['diamond', 'platinum', 'gold']
+    .filter((k) => k !== 'diamond' || n.diamond)
+    .map((k) => `<span>${awardIcon(k)} ${fmtNum(n[k])} ${AWARD_NAMES[k]}</span>`)
+    .join('');
+}
+
+// List rows for award events: song, artist, "Gold am 04.12.2026".
+export const eventItems = (events) =>
+  events
+    .map((e) =>
+      itemHtml({
+        title: e.track,
+        sub: e.artist,
+        meta: `${awardText(e.award)} am ${fmtDay(e.at)}`,
+        href: songHref(e.key),
+        badges: `<span class="award">${awardIcon(e.award.kind)}${e.award.times > 1 ? e.award.times + '×' : ''}</span>`,
+        cover: false,
+      })
+    )
+    .join('');

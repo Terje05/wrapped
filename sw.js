@@ -2,7 +2,7 @@
 // Each release has its own cache: a page always gets all files of one version, never a mix.
 // A new version is loaded completely in the background and takes over when the app asks for it
 // (see app.js) or after the app was closed. Requests to ListenBrainz (other origin) are not touched.
-const CACHE = 'wrapped-2026-12-20-9'; // change on every release
+const CACHE = 'wrapped-2026-12-20-10'; // change on every release
 const FILES = [
   './',
   'index.html',
@@ -13,6 +13,7 @@ const FILES = [
   'js/dashboard.js',
   'js/db.js',
   'js/format.js',
+  'js/hall.js',
   'js/import.js',
   'js/library.js',
   'js/listenbrainz.js',

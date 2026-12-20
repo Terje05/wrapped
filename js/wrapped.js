@@ -1,8 +1,8 @@
 import { db } from './db.js';
-import { periodRange, toLocal, DAY } from './time.js';
+import { periodRange, toLocal, weekYear, DAY } from './time.js';
 import { counts, summarize, topArtists, topSongs, topAlbums, newArtists, longestStreak, msPerDay, msPerHour } from './stats.js';
 import { fmtNum, escapeHtml as e } from './format.js';
-import { library, badges } from './library.js';
+import { library, badges, awardIcon } from './library.js';
 
 const view = document.getElementById('view-wrapped');
 const min = (ms) => fmtNum(Math.round(ms / 60e3));
@@ -51,6 +51,7 @@ async function buildSlides(year, r, plays, running) {
        <p class="sub">${fmtNum(artists[0].plays)} Plays · ${min(artists[0].ms)} Minuten</p>`),
     slide('Deine Top 5 Songs', songList(5)),
   ];
+  slides.push(...chartSlides(lib, year));
   if (album) {
     slides.push(slide('Dein Top-Album',
       `<p class="name">${e(album.album)}</p><p class="sub">${e(album.artist)} · ${fmtNum(album.plays)} Plays</p>`));
@@ -79,10 +80,53 @@ async function buildSlides(year, r, plays, running) {
          <div><h3>Top-Künstler</h3><ol>${artists.map((a) => `<li>${e(a.artist)}</li>`).join('')}</ol></div>
          <div><h3>Top-Songs</h3><ol>${songs.map((s) => `<li>${e(s.track)}</li>`).join('')}</ol></div>
        </div>
-       <p class="final-facts">${fmtNum(total.artists)} Künstler · ${fmtNum(total.songs)} Songs · ${fmtNum(streak.length)} Tage Serie</p>
+       <p class="final-facts">${fmtNum(total.artists)} Künstler · ${fmtNum(total.songs)} Songs · ${fmtNum(streak.length)} Tage Serie${
+         numberOnes(lib, year).length ? ` · ${fmtNum(numberOnes(lib, year).length)} Nr.-1-Hits` : ''}</p>
        <p class="final-credit">Daten: Spotify &amp; ListenBrainz</p>
      </div></section>`
   );
+  return slides;
+}
+
+// Songs at number 1 of finished weeks of the year (week of its Thursday), most weeks at 1 first.
+function numberOnes(lib, year) {
+  const ones = new Map();
+  for (const w of lib.finished) {
+    if (weekYear(w.start) !== String(year) || !w.entries.length) continue;
+    const e = w.entries[0];
+    const o = ones.get(e.key) ?? { ...e, weeks: 0 };
+    o.weeks++;
+    ones.set(e.key, o);
+  }
+  return [...ones.values()].sort((a, b) => b.weeks - a.weeks);
+}
+
+// Slides about the weekly charts and new awards; each only if there is something to show.
+function chartSlides(lib, year) {
+  const slides = [];
+  const ones = numberOnes(lib, year);
+  const weeks = (n) => `${fmtNum(n)} ${n === 1 ? 'Woche' : 'Wochen'}`;
+  if (ones.length) {
+    slides.push(
+      slide(`Deine Nummer-1-Hits ${year}`,
+        `<p class="big">${fmtNum(ones.length)}</p><p class="big-text">${ones.length === 1 ? 'Song' : 'Songs'} auf Platz 1 deiner Wochencharts</p>
+         <ol class="list">${ones.slice(0, 5).map((o) => `<li><b>${e(o.track)}</b><small>${e(o.artist)} · ${weeks(o.weeks)} auf Platz 1</small></li>`).join('')}</ol>`),
+      slide('Am längsten auf Platz 1',
+        `<p class="big">${fmtNum(ones[0].weeks)}</p><p class="big-text">${ones[0].weeks === 1 ? 'Woche' : 'Wochen'} auf Platz 1</p>
+         <p class="name">${e(ones[0].track)}</p><p class="sub">${e(ones[0].artist)}</p>`)
+    );
+  }
+  const inYear = (ev, kind) => ev.award.kind === kind && ev.award.times === 1 && new Date(toLocal(ev.at)).getUTCFullYear() === year;
+  const platinum = lib.events.filter((ev) => inYear(ev, 'platinum'));
+  const diamond = lib.events.filter((ev) => inYear(ev, 'diamond'));
+  if (platinum.length) {
+    slides.push(
+      slide(`Neue Platin-Songs ${year}`,
+        `<p class="big">${fmtNum(platinum.length)}</p><p class="big-text">${platinum.length === 1 ? 'Song hat' : 'Songs haben'} 50 Streams geknackt</p>
+         <ol class="list">${platinum.slice(0, 5).map((ev) => `<li><b>${e(ev.track)} <span class="badges">${awardIcon('platinum')}</span></b><small>${e(ev.artist)}</small></li>`).join('')}</ol>
+         ${diamond.length ? `<p class="sub">Dazu ${fmtNum(diamond.length)} neue Diamant-${diamond.length === 1 ? 'Song' : 'Songs'} ${awardIcon('diamond')}</p>` : ''}`)
+    );
+  }
   return slides;
 }
 
