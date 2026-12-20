@@ -1,4 +1,5 @@
 :root {
+  color-scheme: only dark; /* already dark: browsers must not darken it again (Samsung Internet, Chrome) */
   --bg: #121212;
   --card: #1e1e1e;
   --line: #2c2c2c;
