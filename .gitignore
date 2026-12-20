@@ -1,0 +1,11 @@
+# Spotify export files: never commit personal data
+*.zip
+Streaming_History*.json
+StreamingHistory*.json
+endsong*.json
+Spotify Account Data/
+Spotify Extended Streaming History/
+# Backups from the app
+wrapped-backup*.json
+# Local tool settings
+.claude/
