@@ -194,7 +194,7 @@ export function chartRecords(weeks, n = 5) {
   for (const w of weeks) {
     for (const e of w.entries) {
       let s = songs.get(e.key);
-      if (!s) songs.set(e.key, (s = { key: e.key, track: e.track, artist: e.artist, ones: 0, weeks: 0, run: 0, start: 0, last: null, longest: { length: 0 } }));
+      if (!s) songs.set(e.key, (s = { key: e.key, track: e.track, album: e.album, artist: e.artist, ones: 0, weeks: 0, run: 0, start: 0, last: null, longest: { length: 0 } }));
       s.weeks++;
       if (e.rank === 1) s.ones++;
       if (s.last === w.start - 7) s.run++;
@@ -202,7 +202,7 @@ export function chartRecords(weeks, n = 5) {
       s.last = w.start;
       if (s.run > s.longest.length) s.longest = { length: s.run, from: s.start, to: w.start };
       const size = (typeof e.prev === 'number' ? e.prev : CHART_SIZE + 1) - e.rank;
-      if (size > 0 && w !== weeks[0]) jumps.push({ key: e.key, track: e.track, artist: e.artist, prev: e.prev, rank: e.rank, size, week: w.start });
+      if (size > 0 && w !== weeks[0]) jumps.push({ key: e.key, track: e.track, album: e.album, artist: e.artist, prev: e.prev, rank: e.rank, size, week: w.start });
     }
   }
   const list = [...songs.values()];
