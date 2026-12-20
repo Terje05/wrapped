@@ -126,3 +126,30 @@ test('artist credits: split only known artists, add features from the title', as
   const creditsOf = (p) => artistCredits(p.artist_name, p.track_name, known);
   assert.deepEqual(topArtists(plays, 10, creditsOf).map((a) => [a.artist, a.plays]), [['Yelawolf', 2], ['Riff Raff', 1]]);
 });
+
+test('album awards: gold from 300, platinum from 600, every 600 one more, diamond from 6,000', async () => {
+  const { albumAward, nextAlbumAward } = await import('../js/stats.js');
+  assert.equal(albumAward(299), null);
+  assert.deepEqual(albumAward(300), { kind: 'gold', times: 1 });
+  assert.deepEqual(albumAward(599), { kind: 'gold', times: 1 });
+  assert.deepEqual(albumAward(600), { kind: 'platinum', times: 1 });
+  assert.deepEqual(albumAward(1200), { kind: 'platinum', times: 2 });
+  assert.deepEqual(albumAward(1799), { kind: 'platinum', times: 2 });
+  assert.deepEqual(albumAward(6000), { kind: 'diamond', times: 1 });
+  assert.deepEqual(albumAward(12000), { kind: 'diamond', times: 2 });
+  assert.deepEqual(nextAlbumAward(0), { plays: 300, award: { kind: 'gold', times: 1 } });
+  assert.deepEqual(nextAlbumAward(650), { plays: 1200, award: { kind: 'platinum', times: 2 } });
+  assert.deepEqual(nextAlbumAward(5999), { plays: 6000, award: { kind: 'diamond', times: 1 } });
+});
+
+test('album charts: weekly top albums from all their songs', async () => {
+  const { weeklyCharts, topAlbums } = await import('../js/stats.js');
+  const albums = { X: 'One', Y: 'One', Z: 'Two' };
+  const albumOf = (p) => ({ key: albums[p.track_name], album: albums[p.track_name], artist: 'A' });
+  const plays = [...times(2, '2026-01-05T10:00:00Z', 'X'), ...times(2, '2026-01-05T10:00:00Z', 'Y'), ...times(3, '2026-01-06T10:00:00Z', 'Z'), play('2026-01-12T10:00:00Z', 'Z')];
+  const weeks = weeklyCharts(plays, (ps, n) => topAlbums(ps, n, albumOf));
+  assert.deepEqual(weeks.map((w) => w.entries.map((e) => [e.album, e.plays, e.rank, e.prev])), [
+    [['One', 4, 1, 'new'], ['Two', 3, 2, 'new']],
+    [['Two', 1, 1, 2]],
+  ]);
+});

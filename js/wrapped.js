@@ -30,7 +30,7 @@ async function buildSlides(year, r, plays, running) {
   const total = summarize(plays, lib.creditsOf);
   const artists = topArtists(plays, 5, lib.creditsOf);
   const songs = topSongs(plays, 5);
-  const album = topAlbums(plays, 1)[0];
+  const album = topAlbums(plays, 1, lib.albumOf)[0];
   const days = msPerDay(plays, Math.max(r.from, plays[0].played_at), r.to - 1);
   const bestDay = days.reduce((a, b) => (b.ms > a.ms ? b : a));
   const hours = msPerHour(plays);

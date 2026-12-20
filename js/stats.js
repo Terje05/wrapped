@@ -87,14 +87,12 @@ export function artistCredits(artist, track, known) {
 }
 export const topSongs = (plays, n = 10) =>
   top(plays, n, (p) => p.track_key, (p) => ({ track: cleanTitle(p.track_name), artist: p.artist_name, artist_key: p.artist_key }));
-// Plays without album name (simple export) are ignored.
-export const topAlbums = (plays, n = 10) =>
-  top(
-    plays,
-    n,
-    (p) => (p.album_name ? p.artist_key + '\u001f' + norm(p.album_name) : null),
-    (p) => ({ album: p.album_name, artist: p.artist_name })
-  );
+// albumOf(p) gives { key, album, artist } or null (album unknown); by default the play's own album name
+// (missing in the simple export). library.js passes albums derived per song.
+const ownAlbum = (p) => (p.album_name ? { key: p.artist_key + '\u001f' + norm(p.album_name), album: p.album_name, artist: p.artist_name } : null);
+export function topAlbums(plays, n = 10, albumOf = ownAlbum) {
+  return top(plays, n, (p) => albumOf(p)?.key ?? null, (p) => ({ album: albumOf(p).album, artist: albumOf(p).artist }));
+}
 
 // Artists of `plays` that are not in `knownArtistKeys`, sorted like topArtists.
 export const newArtists = (plays, knownArtistKeys, creditsOf) =>
@@ -147,7 +145,7 @@ export function award(plays) {
 // prev: rank of the week before, 'new' (first time in the charts) or 're' (back after a break);
 // peak and weeks (weeks in the charts) count up to and including this week.
 export const CHART_SIZE = 20;
-export function weeklyCharts(plays) {
+export function weeklyCharts(plays, topOf = topSongs) {
   const byWeek = new Map();
   for (const p of plays) {
     if (!counts(p)) continue;
@@ -160,7 +158,7 @@ export function weeklyCharts(plays) {
   const history = new Map(); // track_key -> { peak, weeks, start, rank } of its last chart week
   return [...byWeek.keys()].sort((a, b) => a - b).map((start) => ({
     start,
-    entries: topSongs(byWeek.get(start), CHART_SIZE).map((song, i) => {
+    entries: topOf(byWeek.get(start), CHART_SIZE).map((song, i) => {
       const rank = i + 1;
       const h = history.get(song.key);
       const prev = !h ? 'new' : h.start === start - 7 ? h.rank : 're';
@@ -175,6 +173,15 @@ export function weeklyCharts(plays) {
 export function nextAward(plays) {
   const t = plays < 25 ? 25 : plays < 50 ? 50 : plays < 500 ? (Math.floor(plays / 50) + 1) * 50 : (Math.floor(plays / 500) + 1) * 500;
   return { plays: t, award: award(t) };
+}
+
+// Albums (streams of all their songs) need 12 times as many: gold from 300, platinum from 600,
+// one more platinum every 600 (1,200 = 2× platinum), diamond from 6,000, then every 6,000.
+export const ALBUM_FACTOR = 12;
+export const albumAward = (plays) => award(Math.floor(plays / ALBUM_FACTOR));
+export function nextAlbumAward(plays) {
+  const next = nextAward(Math.floor(plays / ALBUM_FACTOR));
+  return { plays: next.plays * ALBUM_FACTOR, award: next.award };
 }
 
 // Chart records over weeks (oldest first, as from weeklyCharts), the best n of each:

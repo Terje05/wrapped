@@ -1,6 +1,6 @@
-// Search over all songs and artists, and their detail pages (#song/<key>, #artist/<key>).
-import { library, badges, awardText, awardSummary, songHref, artistHref } from './library.js';
-import { award, nextAward } from './stats.js';
+// Search over all songs and artists, and their detail pages (#song/<key>, #artist/<key>, #album/<key>).
+import { library, badges, albumBadges, awardText, awardSummary, songHref, artistHref, albumHref } from './library.js';
+import { award, nextAward, albumAward, nextAlbumAward } from './stats.js';
 import { norm } from './parse.js';
 import { fmtNum, fmtDuration, fmtDay, itemHtml, weekText, escapeHtml as e } from './format.js';
 
@@ -42,6 +42,7 @@ export async function renderSong(key) {
     <div class="card">
       <h2 class="detail-title">${e(s.track)}</h2>
       <p>${s.credits.map((c) => `<a href="${artistHref(c.key)}">${e(c.name)}</a>`).join(' · ')}</p>
+      ${s.album ? `<p class="muted">Album: <a href="${albumHref(s.album.key)}">${e(s.album.album)}</a></p>` : ''}
       <p class="detail-award">${badges(lib, key)}
         <span>${a ? `<b>${awardText(a)}</b><br>` : ''}<span class="muted">Noch ${fmtNum(next.plays - s.plays)} Streams bis ${awardText(next.award)}</span></span></p>
     </div>
@@ -54,15 +55,47 @@ export async function renderSong(key) {
         : '<span class="muted">War noch nicht in den Top 20 einer abgeschlossenen Woche.</span>'}</p>
       ${c ? '<div class="chart"><canvas id="chart-song"></canvas></div>' : ''}
     </div>`;
-  if (c) rankChart(lib, c);
+  if (c) rankChart(lib.finished, c);
+}
+
+export async function renderAlbum(key) {
+  const lib = await library();
+  const al = lib.albums.get(key);
+  if (!al) return notFound();
+  const a = albumAward(al.plays);
+  const next = nextAlbumAward(al.plays);
+  const c = lib.albumChart.get(key);
+  const songs = [...lib.songs.values()].filter((s) => s.album?.key === key); // sorted by streams
+  $('detail').innerHTML = `
+    <div class="card">
+      <h2 class="detail-title">${e(al.album)}</h2>
+      <p><a href="${artistHref(key.split('\u001f')[0])}">${e(al.artist)}</a></p>
+      <p class="detail-award">${albumBadges(lib, key)}
+        <span>${a ? `<b>${awardText(a)}</b><br>` : ''}<span class="muted">Noch ${fmtNum(next.plays - al.plays)} Streams bis ${awardText(next.award)}</span></span></p>
+    </div>
+    ${tiles([['Streams', fmtNum(al.plays)], ['Hörzeit', fmtDuration(al.ms)], ['Songs', fmtNum(songs.length)], ['Zum ersten Mal', fmtDay(al.first)]])}
+    <div class="card">
+      <h2>Album-Charts</h2>
+      <p>${c
+        ? `Höchste Platzierung: <b>Platz ${c.peak}</b>${c.ones ? ` (${fmtNum(c.ones)} ${c.ones === 1 ? 'Woche' : 'Wochen'} auf Platz 1)` : ''}<br>
+           ${fmtNum(c.weeks)} ${c.weeks === 1 ? 'Woche' : 'Wochen'} in den Top 20`
+        : '<span class="muted">War noch nicht in den Top 20 einer abgeschlossenen Woche.</span>'}</p>
+      ${c ? '<div class="chart"><canvas id="chart-song"></canvas></div>' : ''}
+    </div>
+    <div class="card">
+      <h2>Songs</h2>
+      <ol class="top">${songs.map((s, i) => itemHtml({ rank: i + 1, title: s.track, href: songHref(s.key), badges: badges(lib, s.key), side: fmtNum(s.plays), cover: false })).join('')}</ol>
+    </div>`;
+  if (c) rankChart(lib.albumFinished, c);
 }
 
 // Chart position per week, from the first chart week to the last finished week; gaps = not in the Top 20.
 let songChart = null;
-function rankChart(lib, c) {
+// finished: the finished chart weeks that c.ranks belongs to (songs or albums).
+function rankChart(finished, c) {
   songChart?.destroy();
-  const from = lib.finished.findIndex((w) => w.start === c.first);
-  const weeks = lib.finished.slice(from);
+  const from = finished.findIndex((w) => w.start === c.first);
+  const weeks = finished.slice(from);
   songChart = new window.Chart($('chart-song'), {
     type: 'line',
     data: {

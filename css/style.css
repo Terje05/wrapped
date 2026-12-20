@@ -172,8 +172,8 @@ select { margin: 0 0 16px; }
 .disc.platinum { --c1: #eef2f5; --c2: #8e99a3; }
 
 /* Charts */
-.tabs { display: flex; gap: 6px; margin-bottom: 14px; }
-.tabs a { flex: 1; text-align: center; padding: 6px 0; border-radius: 8px; background: #2a2a2a; color: var(--text); text-decoration: none; font-size: 0.9rem; font-weight: 600; }
+.tabs { display: flex; gap: 4px; margin-bottom: 14px; }
+.tabs a { flex: 1; text-align: center; padding: 6px 0; border-radius: 8px; background: #2a2a2a; color: var(--text); text-decoration: none; font-size: 0.85rem; font-weight: 600; }
 .tabs a.active { background: var(--text); color: #000; }
 .records-title { margin-top: 20px; }
 .week-nav { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }

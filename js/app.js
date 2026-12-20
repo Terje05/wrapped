@@ -5,7 +5,7 @@ import { renderDashboard, fillYears } from './dashboard.js';
 import { invalidate } from './library.js';
 import { renderCharts } from './charts.js';
 import { renderHall } from './hall.js';
-import { renderSearch, renderSong, renderArtist } from './search.js';
+import { renderSearch, renderSong, renderArtist, renderAlbum } from './search.js';
 import { saveBackup, loadBackup, deleteAll } from './settings.js';
 import { renderWrapped, renderMonthReview } from './wrapped.js';
 import { fmtNum, fmtDate, fmtDay } from './format.js';
@@ -16,7 +16,7 @@ const VIEWS = ['setup', 'dashboard', 'charts', 'hall', 'search', 'detail', 'sett
 
 const isConfigured = async () => !!(await getMeta('lb_user'));
 
-// Views: #dashboard (default), #charts[/…] (see charts.js), #ruhmeshalle, #search, #song/<key>, #artist/<key>, #wrapped/<year> or /<yyyy-mm> (monthly review),
+// Views: #dashboard (default), #charts[/…] (see charts.js), #ruhmeshalle, #search, #song/<key>, #artist/<key>, #album/<key>, #wrapped/<year> or /<yyyy-mm> (monthly review),
 // #settings, #setup (first start).
 let synced = false;
 async function route() {
@@ -28,7 +28,7 @@ async function route() {
   let view = name;
   if (!configured) view = 'setup';
   else if (wrappedYear) view = 'wrapped';
-  else if (name === 'song' || name === 'artist') view = 'detail';
+  else if (name === 'song' || name === 'artist' || name === 'album') view = 'detail';
   else if (name === 'ruhmeshalle') view = 'hall';
   else if (!VIEWS.includes(view)) view = 'dashboard';
 
@@ -43,7 +43,7 @@ async function route() {
   if (view === 'charts') renderCharts(arg);
   if (view === 'search') renderSearch();
   if (view === 'hall') renderHall();
-  if (view === 'detail') (name === 'song' ? renderSong : renderArtist)(arg);
+  if (view === 'detail') ({ song: renderSong, artist: renderArtist, album: renderAlbum })[name](arg);
   $('setup-user').hidden = configured;
   $('setup-import').hidden = !configured;
 
