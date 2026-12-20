@@ -1,4 +1,4 @@
-import { getMeta, setMeta, lastOf, migrateKeys } from './db.js';
+import { db, getMeta, setMeta, lastOf, migrateKeys } from './db.js';
 import { importFiles } from './import.js';
 import { sync } from './listenbrainz.js';
 import { renderDashboard, fillYears } from './dashboard.js';
@@ -7,7 +7,7 @@ import { renderCharts } from './charts.js';
 import { renderSearch, renderSong, renderArtist } from './search.js';
 import { saveBackup, loadBackup, deleteAll } from './settings.js';
 import { renderWrapped } from './wrapped.js';
-import { fmtNum, fmtDate } from './format.js';
+import { fmtNum, fmtDate, fmtDay } from './format.js';
 
 const $ = (id) => document.getElementById(id);
 const STALE_MS = 3 * 24 * 3600e3;
@@ -54,6 +54,10 @@ async function route() {
     }
   }
   if (view === 'settings') {
+    const [count, first, last] = await Promise.all([db.plays.count(), db.plays.orderBy('played_at').first(), db.plays.orderBy('played_at').last()]);
+    $('data-status').textContent = count
+      ? `Gespeichert: ${fmtNum(count)} Songs vom ${fmtDay(first.played_at)} bis ${fmtDay(last.played_at)}.`
+      : 'Noch keine Songs gespeichert.';
     for (const form of document.querySelectorAll('.user-form')) form.user.value = (await getMeta('lb_user')) ?? '';
   }
 }

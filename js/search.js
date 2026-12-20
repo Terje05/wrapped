@@ -52,7 +52,38 @@ export async function renderSong(key) {
         ? `Höchste Platzierung: <b>Platz ${c.peak}</b>${c.ones ? ` (${fmtNum(c.ones)} ${c.ones === 1 ? 'Woche' : 'Wochen'} auf Platz 1)` : ''}<br>
            ${fmtNum(c.weeks)} ${c.weeks === 1 ? 'Woche' : 'Wochen'} in den Top 20`
         : '<span class="muted">War noch nicht in den Top 20 einer abgeschlossenen Woche.</span>'}</p>
+      ${c ? '<div class="chart"><canvas id="chart-song"></canvas></div>' : ''}
     </div>`;
+  if (c) rankChart(lib, c);
+}
+
+// Chart position per week, from the first chart week to the last finished week; gaps = not in the Top 20.
+let songChart = null;
+function rankChart(lib, c) {
+  songChart?.destroy();
+  const from = lib.finished.findIndex((w) => w.start === c.first);
+  const weeks = lib.finished.slice(from);
+  songChart = new window.Chart($('chart-song'), {
+    type: 'line',
+    data: {
+      labels: weeks.map((w) => weekText(w.start).replace(' · ', '/')),
+      datasets: [{ data: c.ranks.slice(from), borderColor: '#1ed760', backgroundColor: '#1ed760', pointRadius: 3, spanGaps: false, tension: 0 }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      layout: { padding: { top: 6, right: 6 } },
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: (ctx) => `Platz ${ctx.raw}` } },
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: '#9a9a9a', maxRotation: 0, autoSkip: true, maxTicksLimit: 5 } },
+        y: { reverse: true, min: 1, max: 20, grid: { color: '#2c2c2c' }, ticks: { color: '#9a9a9a', stepSize: 1, callback: (v) => ([1, 5, 10, 15, 20].includes(v) ? v : null), autoSkip: false } },
+      },
+    },
+  });
 }
 
 export async function renderArtist(key) {

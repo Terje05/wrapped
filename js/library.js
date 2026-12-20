@@ -18,24 +18,27 @@ async function load() {
   const weeks = weeklyCharts(plays);
   const today = localDay(Date.now());
   const current = today - weekday(today); // Monday of the running week
-  // Chart record per song, from finished weeks only; first = Monday of its first chart week.
+  // Chart record per song, from finished weeks only; first = Monday of its first chart week,
+  // ranks = position per finished week (null = not in the charts), in the order of `finished`.
   const chart = new Map();
-  for (const w of weeks) {
-    if (w.start >= current) continue;
+  const finished = weeks.filter((w) => w.start < current);
+  finished.forEach((w, i) => {
     for (const e of w.entries) {
-      const c = chart.get(e.key) ?? { peak: e.rank, weeks: 0, ones: 0, first: w.start };
+      const c = chart.get(e.key) ?? { peak: e.rank, weeks: 0, ones: 0, first: w.start, ranks: new Array(finished.length).fill(null) };
+      c.ranks[i] = e.rank;
       c.peak = Math.min(c.peak, e.rank);
       c.weeks++;
       if (e.rank === 1) c.ones++;
       chart.set(e.key, c);
     }
-  }
+  });
   return {
     plays,
     songs: new Map(topSongs(plays, Infinity).map((s) => [s.key, s])),
     // rank: place among all artists of all time
     artists: new Map(topArtists(plays, Infinity).map((a, i) => [a.key, { ...a, rank: i + 1 }])),
     weeks,
+    finished,
     current,
     chart,
   };
