@@ -16,6 +16,7 @@ const bySource = (source, from = Dexie.minKey, to = Dexie.maxKey) =>
 export const firstOf = async (source) => (await bySource(source).first())?.played_at;
 export const lastOf = async (source) => (await bySource(source).last())?.played_at;
 export const deleteRange = (source, from, to) => bySource(source, from, to).delete();
+export const countOf = (source) => bySource(source).count();
 
 // Song keys changed (KEY_VERSION in parse.js, e.g. "FDO - Bonus" = "FDO"). The key is part of the uid,
 // so all plays are rebuilt once, and the duration cache is rebuilt from the export.

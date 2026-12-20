@@ -41,20 +41,33 @@ Spotify braucht dafür **bis zu 30 Tage**. Du bekommst eine E-Mail, wenn deine D
    - **Android:** oben rechts auf **⋮** → **„App installieren“** oder **„Zum Startbildschirm hinzufügen“**.
 3. Öffne die App ab jetzt immer über das neue Symbol auf deinem Homescreen.
 4. Trag deinen **ListenBrainz-Benutzernamen** ein und tippe auf **„Speichern“**.
-5. Wenn deine Spotify-Daten schon da sind: Tippe auf **„Dateien auswählen“** (siehe unten). Sonst tippe auf **„Später importieren“**.
+Fertig. Deine alte Hör-Geschichte kommt in Schritt 4 dazu, sobald Spotify sie geschickt hat.
 
-#### Spotify-Daten in die App laden
+### 4. Alte Hör-Geschichte hochladen (einmalig, am PC)
 
-1. Lade die ZIP-Datei aus der Spotify-E-Mail auf dein Handy herunter.
-2. Entpacke sie:
-   - **iPhone:** In der App **„Dateien“** die ZIP-Datei antippen – daneben erscheint ein Ordner.
-   - **Android:** In der App **„Dateien“** (oder „Eigene Dateien“) die ZIP-Datei antippen → **„Entpacken“**.
-3. In der Wrapped-App: Zahnrad oben rechts → **„Dateien auswählen“**.
-4. Wähle im Ordner alle Dateien aus, die mit **`Streaming_History_Audio_`** anfangen (mehrere auf einmal antippen).
+Statt Dateien aufs Handy zu schieben, lädst du deinen Spotify-Verlauf einmal am PC zu ListenBrainz hoch. Danach holt die App ihn auf jedem Gerät von selbst – am Handy musst du nichts auswählen.
 
-Fertig! Podcasts und Hörbücher werden automatisch übersprungen. Wenn du aus Versehen eine Datei doppelt auswählst, ist das kein Problem.
+**Wichtig:** Dein Verlauf ist danach auf ListenBrainz öffentlich sichtbar, genau wie deine neuen Songs.
 
-### 4. Wenn nichts Neues mehr ankommt: Spotify neu verbinden
+1. Lade die ZIP-Datei aus der Spotify-E-Mail am PC herunter und entpacke sie (Rechtsklick → **„Alle extrahieren“**).
+2. Installiere **Node.js** von [nodejs.org](https://nodejs.org) (Version „LTS“, einfach durchklicken).
+3. Lade den Code der App herunter: [github.com/Terje05/wrapped](https://github.com/Terje05/wrapped) → **„Code“** → **„Download ZIP“**, und entpacke ihn.
+4. Hol deinen Token: [listenbrainz.org/settings](https://listenbrainz.org/settings/) → bei **„User token“** kopieren. Gib ihn niemandem.
+5. Öffne den entpackten Code-Ordner, klick mit Rechtsklick auf eine freie Stelle → **„Im Terminal öffnen“**, und gib ein (Token und Pfad zum Spotify-Ordner einsetzen):
+
+   ```powershell
+   $env:LB_TOKEN = "dein-token"
+   node tools/upload-to-listenbrainz.mjs "C:\Users\DeinName\Downloads\my_spotify_data"
+   ```
+
+6. Das Skript zeigt, wie viele Songs aus welchem Zeitraum es gefunden hat, und fragt nach. Mit **`j`** bestätigen.
+7. Nach ein paar Minuten die App öffnen – sie lädt alles automatisch.
+
+Mehrmals starten schadet nicht: Doppelte Songs speichert ListenBrainz nicht. Kommt später ein Export mit **älteren** Jahren dazu, lade nur die Zeit vor dem schon Hochgeladenen hoch, z. B. mit `--bis 2025-12-03` am Ende der Zeile.
+
+Ohne PC geht es auch: In der App Zahnrad → **„Dateien auswählen“** und die Dateien `Streaming_History_Audio_…` aus dem entpackten Export auswählen. Dann sind die Daten aber nur auf diesem einen Gerät.
+
+### 5. Wenn nichts Neues mehr ankommt: Spotify neu verbinden
 
 Spotify trennt verbundene Dienste ab und zu (ungefähr alle 6 Monate). Dann kommen keine neuen Songs mehr an.
 
@@ -69,10 +82,10 @@ Songs, die in der Zwischenzeit gefehlt haben, werden leider nicht nachgeholt.
 
 ## Gut zu wissen
 
-- **Deine Daten bleiben auf deinem Handy.** Die App lädt nichts hoch. Wenn du Safari bzw. Chrome „Website-Daten löschen“ lässt oder das Handy wechselst, sind sie weg.
+- **Deine Daten bleiben auf deinem Handy.** Die App selbst lädt nichts hoch (nur das Skript aus Schritt 4, und nur wenn du es startest). Wenn du Safari bzw. Chrome „Website-Daten löschen“ lässt oder das Handy wechselst, sind sie weg.
 - **Mach ab und zu ein Backup:** Zahnrad → **„Backup speichern“**. Die Datei kannst du auf einem neuen Handy mit **„Backup einlesen“** wieder laden.
 - **Dein Wrapped:** Auf der Startseite unter „Dein Wrapped“ das Jahr antippen. Rechts tippen = weiter, links tippen = zurück, oder wischen. Die letzte Karte ist für einen Screenshot gedacht.
-- **Songs von ListenBrainz** haben keine genaue Hördauer. Die App rechnet mit der Songlänge.
+- **Neue Songs von ListenBrainz** haben keine genaue Hördauer. Die App rechnet mit der Songlänge. Beim hochgeladenen Verlauf stimmt die Hördauer.
 - **Deine Hör-Liste bei ListenBrainz ist öffentlich** – jeder, der deinen Benutzernamen kennt, kann sie dort ansehen. Deshalb braucht die App auch kein Passwort.
 - Die App funktioniert auch ohne Internet – dann siehst du einfach den letzten Stand.
 
@@ -84,6 +97,7 @@ Statische Web-App ohne Build-Schritt (HTML, CSS, JavaScript-Module), Daten in In
 
 - Lokal starten: einen beliebigen statischen Webserver im Projektordner starten, z. B. `python -m http.server 8080`, und `http://localhost:8080` öffnen.
 - Tests: `node --test`
+- `tools/upload-to-listenbrainz.mjs`: lädt einen Spotify-Export als `import`-Listens zu ListenBrainz hoch (Token über `LB_TOKEN`, `--test` ohne Upload). Die App lädt alles neu, wenn ListenBrainz mehr Listens meldet, als sie kennt (`listen-count`).
 - Veröffentlichung: GitHub Pages (Branch `main`, Ordner `/`).
 - Bei jeder Veröffentlichung `CACHE` in `sw.js` ändern, sonst bekommen installierte Apps die neue Version nicht.
 - Wenn sich die Bildung von `trackKey` ändert, `KEY_VERSION` in `js/parse.js` erhöhen: gespeicherte Plays werden dann beim nächsten Start einmal neu aufgebaut.
